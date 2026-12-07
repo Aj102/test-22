@@ -14,8 +14,35 @@
 
 const SAFETY_FUNCTION = 'moderate-upload';
 const PLAGIARISM_FUNCTION = 'check-plagiarism';
-const PLAGIARISM_MIN_CHARS = 120;
+const PLAGIARISM_MIN_CHARS = 300;
 const PLAGIARISM_MAX_CHARS = 6000;
+// Client-side cache of recent originality results so repeated submissions of
+// the same text do not burn Gemini quota. Cleared on page reload.
+const PLAGIARISM_CACHE = new Map();
+const PLAGIARISM_CACHE_MAX = 20;
+// Cache entries: { result, expiresAt }. Successful results persist for the session;
+// unavailable results expire after 2 minutes so a quota reset can be retried.
+function cachePlagiarismResult(key, result) {
+    if (!result) return;
+    const ttl = result.checked ? 0 : 2 * 60 * 1000;
+    PLAGIARISM_CACHE.set(key, { result, expiresAt: ttl ? Date.now() + ttl : 0 });
+    // Evict oldest entries if the cache grows too large.
+    if (PLAGIARISM_CACHE.size > PLAGIARISM_CACHE_MAX) {
+        const firstKey = PLAGIARISM_CACHE.keys().next().value;
+        PLAGIARISM_CACHE.delete(firstKey);
+    }
+}
+
+// Patch the cache-read check to honor TTL.
+function getCachedPlagiarismResult(key) {
+    const entry = PLAGIARISM_CACHE.get(key);
+    if (!entry) return null;
+    if (entry.expiresAt && Date.now() > entry.expiresAt) {
+        PLAGIARISM_CACHE.delete(key);
+        return null;
+    }
+    return entry.result;
+}
 const SAFETY_MAX_IMAGES = 3;
 const SAFETY_MAX_VIDEO_FRAMES = 4;
 const SAFETY_MAX_TEXT = 6000;
@@ -1358,8 +1385,15 @@ async function checkPlagiarism(files, metaText, options = {}) {
         return { checked: false, skipped: true, reason: 'Add more written detail to run an originality check.' };
     }
 
+    // Reuse a cached result for identical text to avoid burning free Gemini quota.
+    const cacheKey = String(options.title || '') + '\u0000' + text;
+    const cached = getCachedPlagiarismResult(cacheKey);
+    if (cached) return cached;
+
     if (typeof sb === 'undefined' || !sb?.functions) {
-        return { checked: false, unavailable: true };
+        const r = { checked: false, unavailable: true };
+        cachePlagiarismResult(cacheKey, r);
+        return r;
     }
 
     try {
@@ -1381,16 +1415,20 @@ async function checkPlagiarism(files, metaText, options = {}) {
             }))
             .filter(match => match.url);
 
-        return {
+                const result = {
             checked: true,
             risk: ['low', 'medium', 'high'].includes(data.risk) ? data.risk : 'medium',
             score: Number.isFinite(Number(data.score)) ? Math.max(0, Math.min(100, Math.round(Number(data.score)))) : null,
             summary: String(data.summary || '').slice(0, 400),
             matches
         };
+        cachePlagiarismResult(cacheKey, result);
+        return result;
     } catch (err) {
         console.warn('Originality check unavailable - upload can continue:', err.message || err);
-        return { checked: false, unavailable: true };
+        const r = { checked: false, unavailable: true };
+        cachePlagiarismResult(cacheKey, r);
+        return r;
     }
 }
 
