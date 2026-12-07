@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign up | Student Portfolio</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Archivo:ital,wght@0,100..900;1,100..900&family=Belanosima:wght@400;600;700&family=Open+Sans:ital,wght@0,300..800;1,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="signup.css">
+    <script src="transition.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
+    <script src="safety.js"></script>
+    <link rel="stylesheet" href="theme.css">
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="responsive.css">
+    <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body class="page-signup">
+
+<form id="form1">
+    <div id="header">
+        <div>
+            <h1>STUDENT PORTFOLIO: SIGN UP</h1>
+            <p>Create your account to showcase your academic achievements and work.</p>
+        </div>
+        <div id="lpa">
+            <div class="line" id="blue"></div>
+            <div class="line" id="gray"></div>
+        </div>
+    </div>
+
+    <div id="PISA">
+        <div id="PI">
+            <h3 id="Pinfo">Personal Information</h3>
+
+            <label for="fname">First Name</label>
+            <input id="fname" type="text" placeholder="e.g. Maria" required>
+
+            <label for="mname">Middle Name</label>
+            <input id="mname" type="text" placeholder="e.g. Reyes (optional)">
+
+            <label for="lname">Last Name</label>
+            <input id="lname" type="text" placeholder="e.g. Santos" required>
+
+            <label for="bdate">Date of Birth</label>
+            <input id="bdate" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY" title="Type the date as MM/DD/YYYY, e.g. 05/01/2008" required>
+
+            <div class="signup-gender" role="radiogroup" aria-labelledby="studentGenderLabel">
+                <span id="studentGenderLabel" class="signup-gender-title">Gender</span>
+                <div class="signup-gender-options">
+                    <label for="smale"><input id="smale" type="radio" name="gender" value="Male" required> Male</label>
+                    <label for="sfemale"><input id="sfemale" type="radio" name="gender" value="Female" required> Female</label>
+                    <label for="sother"><input id="sother" type="radio" name="gender" value="Others" required> Others</label>
+                </div>
+            </div>
+        </div>
+
+        <div id="SA">
+            <h3 id="sad">School &amp; Account Details</h3>
+
+            <label for="strandbtn">Strand</label>
+            <select id="strandbtn" required>
+                <option value="" disabled selected>Select Strand</option>
+                <option value="ICT">ICT</option>
+                <option value="HUMSS">HUMSS</option>
+                <option value="ABM">ABM</option>
+            </select>
+
+            <label for="glbtn">Grade Level</label>
+            <select id="glbtn" required>
+                <option value="" disabled selected>Select Grade Level</option>
+                <option value="11">11</option>
+                <option value="12">12</option>
+            </select>
+
+            <label for="secbtn">Section</label>
+            <select id="secbtn" required>
+                <option value="" disabled selected>Select Section</option>
+            </select>
+
+            <label for="sebtn">Student Email</label>
+            <input id="sebtn" type="email" placeholder="student@cfsieducation.com" required>
+            <p id="emailHint">Only @cfsieducation.com institutional emails are accepted.</p>
+
+            <p class="student-registration-note" id="studentRegistrationNote" role="status" aria-live="polite">Checking student registration status...</p>
+
+            <div class="student-invite-field" id="studentInviteField" hidden>
+                <label for="studentInviteCode">Student Invite / Class Code</label>
+                <input id="studentInviteCode" type="text" placeholder="STU-XXXXXX-XXXXXX-XXXXXX-XXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40">
+                <p id="studentInviteHint">Registration is closed. Enter the code provided by your school admin or teacher.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="btn">
+        <button type="submit" id="mainbtn">NEXT: SET PASSWORD →</button>
+        <span id="btn1">
+            <span>Already have an account?</span>
+            <a href="login.html">Log In</a>
+        </span>
+        <p class="signup-switch">Teacher or parent? <a href="TeacherSignup.html">Teacher sign-up</a> &middot; <a href="ParentSignup.html">Parent sign-up</a></p>
+    </div>
+</form>
+
+<script>
+    const sectionsData = {
+        "11": ["Lincoln", "Luther", "Sophocles", "Voltaire", "Fabella", "Franklin", "Stallman", "Zuckerberg"],
+        "12": ["Musk", "Gosling", "Maslow", "Walton", "Gandhi", "Mandela", "Macaulay"]
+    };
+
+    const form = document.getElementById("form1");
+    const gradeSelect = document.getElementById("glbtn");
+    const sectionSelect = document.getElementById("secbtn");
+
+    const STUDENT_EMAIL_PATTERN = /^[a-z0-9._%+-]+@cfsieducation\.com$/i;
+    const STUDENT_EMAIL_HINT = "Only @cfsieducation.com institutional emails are accepted.";
+    const STUDENT_EMAIL_ERROR = "Use your @cfsieducation.com student email (e.g. maria.santos@cfsieducation.com).";
+
+    const emailInput = document.getElementById("sebtn");
+    const emailHint = document.getElementById("emailHint");
+    const studentRegistrationNote = document.getElementById("studentRegistrationNote");
+    const studentInviteField = document.getElementById("studentInviteField");
+    const studentInviteInput = document.getElementById("studentInviteCode");
+    const studentInviteHint = document.getElementById("studentInviteHint");
+    const submitButton = document.getElementById("mainbtn");
+    const STUDENT_SIGNUP_INVITE_PATTERN = /^STU[0-9A-F]{24}$/;
+    let studentRegistrationOpen = null;
+
+    function updateStudentRegistrationUi(open) {
+        studentRegistrationOpen = open;
+        studentInviteField.hidden = open;
+        studentInviteInput.required = !open;
+        studentInviteInput.setCustomValidity("");
+        studentInviteHint.classList.remove("email-hint-error");
+        studentRegistrationNote.classList.toggle("is-closed", !open);
+        studentRegistrationNote.classList.remove("is-error");
+        studentRegistrationNote.textContent = open
+            ? "Student registration is open. No invite code is needed right now."
+            : "Student registration is closed. A valid Student Invite / Class Code is required.";
+    }
+
+    async function loadStudentRegistrationStatus() {
+        studentRegistrationNote.classList.remove("is-error", "is-closed");
+        studentRegistrationNote.textContent = "Checking student registration status...";
+
+        try {
+            const status = await getStudentRegistrationStatus();
+            updateStudentRegistrationUi(status.open !== false);
+            return true;
+        } catch {
+            studentRegistrationOpen = null;
+            studentRegistrationNote.classList.add("is-error");
+            studentRegistrationNote.textContent = "Could not check registration status. Please refresh and try again.";
+            return false;
+        }
+    }
+
+    studentInviteInput.addEventListener("input", () => {
+        studentInviteInput.setCustomValidity("");
+        studentInviteHint.classList.remove("email-hint-error");
+        studentInviteHint.textContent = "Registration is closed. Enter the code provided by your school admin or teacher.";
+    });
+
+    function updateStudentEmailHint() {
+        const value = emailInput.value.trim();
+        const invalid = value !== "" && !STUDENT_EMAIL_PATTERN.test(value);
+
+        emailInput.setCustomValidity(invalid ? STUDENT_EMAIL_ERROR : "");
+        emailHint.textContent = invalid ? STUDENT_EMAIL_ERROR : STUDENT_EMAIL_HINT;
+        emailHint.classList.toggle("email-hint-error", invalid);
+
+        return value !== "" && !invalid;
+    }
+
+    emailInput.addEventListener("input", updateStudentEmailHint);
+
+    function updateSections(grade, selectedSection = "") {
+        sectionSelect.innerHTML =
+            '<option value="" disabled>Select Section</option>';
+
+        (sectionsData[grade] || []).forEach(section => {
+            const option = document.createElement("option");
+            option.value = section;
+            option.textContent = section;
+            option.selected = section === selectedSection;
+            sectionSelect.appendChild(option);
+        });
+
+        if (!selectedSection) {
+            sectionSelect.selectedIndex = 0;
+        }
+    }
+
+    gradeSelect.addEventListener("change", () => {
+        updateSections(gradeSelect.value);
+        localStorage.setItem("glbtn", gradeSelect.value);
+        localStorage.removeItem("secbtn");
+    });
+
+    const fields = form.querySelectorAll("input, select");
+
+    fields.forEach(field => {
+        if (field.type === "radio") {
+            field.checked = (localStorage.getItem("gender") || localStorage.getItem("sex")) === field.value;
+        } else {
+            const saved = localStorage.getItem(field.id);
+            if (saved !== null) field.value = saved;
+        }
+    });
+
+    /* Date of birth is typed as MM/DD/YYYY (digits only) and stored as YYYY-MM-DD */
+    const birthDateInput = document.getElementById("bdate");
+
+    function typedToIsoDate(value) {
+        const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (!match) return null;
+
+        const [, mm, dd, yyyy] = match;
+        const date = new Date(`${yyyy}-${mm}-${dd}T00:00:00`);
+        if (Number.isNaN(date.getTime())) return null;
+        if (date.getMonth() + 1 !== Number(mm) || date.getDate() !== Number(dd)) return null;
+        if (date > new Date()) return null;
+        if (Number(yyyy) < 1900) return null;
+
+        return `${yyyy}-${mm}-${dd}`;
+    }
+
+    /* Old saved values could be ISO (from the native date picker) */
+    if (/^\d{4}-\d{2}-\d{2}$/.test(birthDateInput.value)) {
+        const [y, m, d] = birthDateInput.value.split("-");
+        birthDateInput.value = `${m}/${d}/${y}`;
+    }
+
+    birthDateInput.addEventListener("input", () => {
+        const digits = birthDateInput.value.replace(/\D/g, "").slice(0, 8);
+        let formatted = digits;
+        if (digits.length > 4) formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+        else if (digits.length > 2) formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+
+        birthDateInput.value = formatted;
+        birthDateInput.setCustomValidity(
+            formatted.length === 10 && !typedToIsoDate(formatted) ? "Enter a real date, e.g. 05/01/2008." : ""
+        );
+    });
+
+    birthDateInput.addEventListener("blur", () => {
+        const value = birthDateInput.value.trim();
+        if (value !== "" && !typedToIsoDate(value)) {
+            birthDateInput.setCustomValidity("Enter a real date, e.g. 05/01/2008.");
+        }
+    });
+
+    if (localStorage.getItem("strandbtn") === "HUMMS") {
+        document.getElementById("strandbtn").value = "HUMSS";
+        localStorage.setItem("strandbtn", "HUMSS");
+    }
+
+    if (gradeSelect.value) {
+        updateSections(gradeSelect.value, localStorage.getItem("secbtn") || "");
+    }
+
+    updateStudentEmailHint();
+    loadStudentRegistrationStatus();
+
+    fields.forEach(field => {
+        const saveField = () => {
+            if (field.type === "radio") {
+                if (field.checked) {
+                    localStorage.setItem("gender", field.value);
+                    localStorage.removeItem("sex");
+                }
+            } else {
+                localStorage.setItem(field.id, field.value);
+            }
+        };
+
+        field.addEventListener("input", saveField);
+        field.addEventListener("change", saveField);
+    });
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        submitButton.disabled = true;
+
+        try {
+            if (studentRegistrationOpen === null && !(await loadStudentRegistrationStatus())) return;
+            if (!form.reportValidity()) return;
+
+            if (!updateStudentEmailHint()) {
+                emailInput.reportValidity();
+                emailInput.focus();
+                return;
+            }
+
+            const isoBdate = typedToIsoDate(birthDateInput.value);
+
+            if (!isoBdate) {
+                birthDateInput.setCustomValidity("Enter a real date, e.g. 05/01/2008.");
+                birthDateInput.reportValidity();
+                birthDateInput.focus();
+                return;
+            }
+
+            const birthDate = new Date(`${isoBdate}T00:00:00`);
+            const today = new Date();
+            let age = today.getFullYear() - birthDate.getFullYear();
+
+            if (
+                today.getMonth() < birthDate.getMonth() ||
+                (today.getMonth() === birthDate.getMonth() &&
+                    today.getDate() < birthDate.getDate())
+            ) {
+                age--;
+            }
+
+            const profile = {
+                fname: document.getElementById("fname").value.trim(),
+                mname: document.getElementById("mname").value.trim(),
+                lname: document.getElementById("lname").value.trim(),
+                bdate: isoBdate,
+                age: String(age),
+                gender: document.querySelector('input[name="gender"]:checked').value,
+                strand: document.getElementById("strandbtn").value,
+                grade: gradeSelect.value,
+                section: sectionSelect.value,
+                email: document.getElementById("sebtn").value.trim().toLowerCase(),
+                studentInviteCode: ""
+            };
+
+            const nameChecks = [
+                await checkTextSafety(profile.fname, { context: "name" }),
+                await checkTextSafety(profile.lname, { context: "name" })
+            ];
+            if (profile.mname) {
+                nameChecks.push(await checkTextSafety(profile.mname, { context: "name", allowShort: true }));
+            }
+            const blockedName = nameChecks.find(v => v.flagged);
+            if (blockedName) {
+                await showSafetyWarning(blockedName.reasons, {
+                    mode: "text",
+                    title: "Invalid Student Name",
+                    subtitle: "Please enter your real name on the sign-up form:"
+                });
+                return;
+            }
+
+            if (!studentRegistrationOpen) {
+                const inviteCode = normalizeStudentInviteCode(studentInviteInput.value);
+                if (!STUDENT_SIGNUP_INVITE_PATTERN.test(inviteCode)) {
+                    studentInviteInput.setCustomValidity("Enter a valid Student Invite / Class Code from your school admin.");
+                    studentInviteInput.reportValidity();
+                    studentInviteInput.focus();
+                    return;
+                }
+
+                const invite = await checkStudentInvite(inviteCode, profile);
+                if (!invite.valid) {
+                    studentInviteHint.textContent = invite.message || "This student code is not valid for your class.";
+                    studentInviteHint.classList.add("email-hint-error");
+                    studentInviteInput.focus();
+                    return;
+                }
+
+                profile.studentInviteCode = inviteCode;
+            }
+
+            Object.entries({
+                fname: profile.fname,
+                mname: profile.mname,
+                lname: profile.lname,
+                bdate: profile.bdate,
+                age: profile.age,
+                gender: profile.gender,
+                strandbtn: profile.strand,
+                glbtn: profile.grade,
+                secbtn: profile.section,
+                sebtn: profile.email
+            }).forEach(([key, value]) => localStorage.setItem(key, value));
+
+            if (profile.studentInviteCode) {
+                localStorage.setItem("studentInviteCode", profile.studentInviteCode);
+            } else {
+                localStorage.removeItem("studentInviteCode");
+            }
+
+            localStorage.setItem("cfsi_pending_signup", JSON.stringify(profile));
+            window.location.href = "Signup1.html";
+        } catch (error) {
+            studentRegistrationNote.classList.add("is-error");
+            studentRegistrationNote.textContent = error.message || "Could not verify student registration. Please try again.";
+        } finally {
+            submitButton.disabled = false;
+        }
+    });
+</script>
+
+</body>
+</html>

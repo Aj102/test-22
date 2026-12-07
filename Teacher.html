@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Review Desk | Student Portfolio</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="teacher.css">
+    <script src="transition.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
+    <script src="safety.js"></script>
+    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="responsive.css">
+    <script src="theme.js"></script>
+
+    <style>
+        /* ---------- Teacher profile photo ---------- */
+        .teacher-user {
+            border: none;
+            background: transparent;
+            padding: 4px 10px 4px 5px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+        }
+
+        .teacher-user:hover {
+            background-color: var(--tint, #e8f1fd);
+        }
+
+        .teacher-user:active {
+            transform: scale(0.97);
+        }
+
+        .teacher-user:focus-visible {
+            outline: 3px solid var(--focus-ring, rgba(12, 92, 190, 0.35));
+            outline-offset: 2px;
+        }
+
+        .teacher-avatar-wrap {
+            position: relative;
+            display: inline-flex;
+            flex: 0 0 auto;
+        }
+
+        .teacher-avatar {
+            display: block;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #ffffff;
+            background: var(--surface-2, #eef2f7);
+            box-shadow: 0 2px 8px rgba(11, 37, 69, 0.2);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .teacher-user:hover .teacher-avatar {
+            transform: scale(1.05);
+            box-shadow: 0 4px 14px rgba(11, 37, 69, 0.28);
+        }
+
+        .teacher-avatar-cam {
+            position: absolute;
+            right: -3px;
+            bottom: -3px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--brand, #0c5cbe);
+            color: #ffffff;
+            font-size: 8px;
+            border: 2px solid var(--surface, #ffffff);
+            transition: transform 0.2s ease;
+        }
+
+        .teacher-user:hover .teacher-avatar-cam {
+            transform: scale(1.12) rotate(-8deg);
+        }
+
+        /* ---------- Photo options ---------- */
+        #teacherPhotoOptionsModal,
+        #teacherPhotoViewerModal,
+        #teacherPhotoUploadModal,
+        #teacherRemovePhotoModal {
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+
+        #teacherPhotoOptionsModal:not(.active),
+        #teacherPhotoViewerModal:not(.active),
+        #teacherPhotoUploadModal:not(.active),
+        #teacherRemovePhotoModal:not(.active) {
+            visibility: hidden;
+        }
+
+        .photo-options-preview {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .photo-options-preview img {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--surface-3, #e2e8f0);
+            background: var(--surface-2, #eef2f7);
+            box-shadow: 0 6px 18px rgba(11, 37, 69, 0.15);
+        }
+
+        .photo-options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .photo-option-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border, #e2e8f0);
+            background: var(--surface-2, #f8fafc);
+            color: var(--text, #0f172a);
+            font-family: 'Poppins', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .photo-option-btn i {
+            width: 18px;
+            text-align: center;
+            color: var(--brand, #0c5cbe);
+        }
+
+        .photo-option-btn:hover {
+            border-color: var(--brand, #0c5cbe);
+            background: var(--tint, #e8f1fd);
+            color: var(--brand, #0c5cbe);
+            transform: translateX(2px);
+        }
+
+        .photo-option-btn.is-danger {
+            color: #e11d48;
+        }
+
+        .photo-option-btn.is-danger i {
+            color: #e11d48;
+        }
+
+        .photo-option-btn.is-danger:hover {
+            background: #fff1f2;
+            border-color: #fecdd3;
+            color: #be123c;
+        }
+
+        .photo-option-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .photo-viewer-modal img {
+            display: block;
+            width: 100%;
+            max-height: 60vh;
+            object-fit: contain;
+            border-radius: 12px;
+            background: var(--surface-2, #eef2f7);
+        }
+
+        /* ---------- Upload form ---------- */
+        .form-group {
+            margin-bottom: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted, #64748b);
+        }
+
+        .file-upload-wrapper {
+            position: relative;
+            border: 2px dashed var(--border-strong, #93c5fd);
+            background: var(--surface-2, #eff6ff);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .file-upload-wrapper:hover {
+            background: var(--tint, #dbeafe);
+            border-color: var(--brand, #0c5cbe);
+        }
+
+        .file-upload-wrapper input[type="file"] {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .file-upload-prompt {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            color: var(--brand, #0c5cbe);
+            font-size: 13px;
+            font-weight: 600;
+            pointer-events: none;
+        }
+
+        .file-upload-prompt i {
+            font-size: 22px;
+        }
+
+        .teacher-photo-preview {
+            display: block;
+            width: 180px;
+            height: 180px;
+            max-width: 100%;
+            margin: 0 auto;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 3px solid var(--surface-3, #e2e8f0);
+            background: var(--surface-2, #eef2f7);
+            animation: teacherPhotoPop 0.25s ease;
+        }
+
+        .teacher-photo-preview[hidden] {
+            display: none;
+        }
+
+        @keyframes teacherPhotoPop {
+            from { transform: scale(0.9); opacity: 0.5; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .upload-error-msg {
+            color: #e11d48;
+            font-size: 12px;
+            font-weight: 600;
+            background: #fff1f2;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #fecdd3;
+            margin: 8px 0 0 0;
+        }
+
+        /* ---------- Remove confirmation ---------- */
+        .delete-modal-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: #fff1f2;
+            color: #e11d48;
+            border: 1px solid #fecdd3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            margin: 0 auto 14px auto;
+        }
+
+        .delete-modal-title {
+            margin: 0 0 8px 0;
+            font-size: 17px;
+            font-family: 'Poppins', sans-serif;
+            color: var(--ink, #0B2545);
+        }
+
+        .delete-modal-text {
+            margin: 0 0 20px 0;
+            font-size: 13px;
+            color: var(--text-soft, #475569);
+            line-height: 1.5;
+        }
+
+        .btn-danger,
+        .btn-danger:hover {
+            background-color: #e11d48 !important;
+            color: #ffffff;
+        }
+
+        .btn-danger:hover {
+            background-color: #be123c !important;
+        }
+
+        /* ---------- Dark theme tweaks ---------- */
+        html[data-mode="dark"] .teacher-avatar {
+            border-color: var(--surface, #1e293b);
+        }
+
+        html[data-mode="dark"] .photo-option-btn,
+        html[data-mode="dark"] .file-upload-wrapper {
+            background: var(--surface-2, #1e293b);
+            border-color: var(--border-strong, #475569);
+            color: var(--text, #e2e8f0);
+        }
+
+        html[data-mode="dark"] .file-upload-wrapper:hover {
+            background: var(--tint, rgba(56, 189, 248, 0.12));
+            border-color: var(--brand, #38bdf8);
+        }
+
+        html[data-mode="dark"] .file-upload-prompt,
+        html[data-mode="dark"] .photo-option-btn i {
+            color: var(--brand, #38bdf8);
+        }
+
+        html[data-mode="dark"] .photo-option-btn {
+            color: var(--text, #e2e8f0);
+            background: var(--surface-2, #1e293b);
+            border-color: var(--border, #334155);
+        }
+
+        html[data-mode="dark"] .photo-option-btn:hover {
+            background: var(--tint, rgba(56, 189, 248, 0.12));
+            border-color: var(--brand, #38bdf8);
+            color: var(--brand, #38bdf8);
+        }
+
+        html[data-mode="dark"] .photo-option-btn.is-danger {
+            color: #ffffff;
+        }
+
+        html[data-mode="dark"] .photo-option-btn.is-danger:hover {
+            background: rgba(225, 29, 72, 0.18);
+            border-color: #be123c;
+            color: #ffffff;
+        }
+
+        html[data-mode="dark"] .delete-modal-icon {
+            background: rgba(225, 29, 72, 0.15);
+            border-color: rgba(225, 29, 72, 0.4);
+        }
+
+        html[data-mode="dark"] .upload-error-msg {
+            background: rgba(225, 29, 72, 0.14);
+            border-color: rgba(225, 29, 72, 0.4);
+            color: #fda4af;
+        }
+
+        @media (max-width: 480px) {
+            .teacher-user {
+                padding-right: 6px;
+            }
+
+            .teacher-avatar {
+                width: 34px;
+                height: 34px;
+            }
+
+            .photo-options-preview img {
+                width: 104px;
+                height: 104px;
+            }
+
+            .teacher-photo-preview {
+                width: 150px;
+                height: 150px;
+            }
+        }
+    </style>
+    <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body class="page-teacher" hidden>
+
+<header id="header">
+    <div id="title">
+        <div id="title1">
+            <img src="cfsi logo.png" id="logo" alt="CFSI logo">
+            <div id="title-text-group">
+                <h1>CHILDREN OF FATIMA SCHOOL, INC.</h1>
+                <p>Teacher Review Desk</p>
+            </div>
+        </div>
+        <div id="hp">
+            <a id="home" href="index.html"><i class="fa-solid fa-house"></i> Home</a>
+        </div>
+    </div>
+
+    <nav id="nav">
+        <a id="desk" class="active" href="Teacher.html">Review Desk</a>
+        <a id="about" href="about.html">About</a>
+    </nav>
+</header>
+
+<main id="whitebg">
+
+    <section class="teacher-banner">
+        <div class="teacher-banner-text">
+            <p><i class="fa-solid fa-star"></i> TEACHER RATINGS</p>
+            <h2>Rate Student Projects</h2>
+            <span>Rate student projects posted to the Community Showcase and featured works from 1 to 5 stars, with an optional comment.</span>
+        </div>
+        <div class="teacher-stats">
+            <div class="teacher-stat">
+                <strong id="statProjects">0</strong>
+                <span>Posted Projects</span>
+            </div>
+            <div class="teacher-stat">
+                <strong id="statFeatured">0</strong>
+                <span>Featured Works</span>
+            </div>
+            <div class="teacher-stat">
+                <strong id="statReviews">0</strong>
+                <span>Ratings Given</span>
+            </div>
+        </div>
+    </section>
+
+    <div class="teacher-toolbar">
+        <div class="teacher-tabs" role="tablist">
+            <button type="button" class="teacher-tab active" data-mode="projects" onclick="switchTargetMode('projects')">
+                <i class="fa-solid fa-layer-group"></i> Posted Projects
+            </button>
+            <button type="button" class="teacher-tab" data-mode="featured" onclick="switchTargetMode('featured')">
+                <i class="fa-solid fa-star"></i> Featured Works
+            </button>
+        </div>
+        <div class="teacher-tools">
+            <input id="teacherSearch" type="search" placeholder="Search student, project, or subject...">
+            <button type="button" id="teacherUserBtn" class="teacher-user" onclick="openTeacherPhotoOptions()"
+                    title="Profile photo options" aria-haspopup="dialog">
+                <span class="teacher-avatar-wrap">
+                    <img id="teacherAvatar" class="teacher-avatar" src="no profile.jpg" alt="Teacher profile photo">
+                    <i class="fa-solid fa-camera teacher-avatar-cam" aria-hidden="true"></i>
+                </span>
+                <span id="teacherName">Teacher</span>
+            </button>
+        </div>
+    </div>
+
+    <nav id="classFilterBar" class="teacher-class-filters" aria-label="Filter student projects" hidden>
+        <div class="teacher-filter-group" role="group" aria-label="Filter by grade level">
+            <button type="button" class="teacher-filter-tab active" data-grade-filter="all">All Grades</button>
+            <button type="button" class="teacher-filter-tab" data-grade-filter="12">Grade 12</button>
+            <button type="button" class="teacher-filter-tab" data-grade-filter="11">Grade 11</button>
+        </div>
+        <div class="teacher-filter-group" role="group" aria-label="Filter by strand">
+            <button type="button" class="teacher-filter-tab active" data-strand-filter="all">All Strands</button>
+            <button type="button" class="teacher-filter-tab" data-strand-filter="ABM">ABM</button>
+            <button type="button" class="teacher-filter-tab" data-strand-filter="HUMSS">HUMSS</button>
+            <button type="button" class="teacher-filter-tab" data-strand-filter="ICT">ICT</button>
+        </div>
+        <label class="teacher-section-filter" for="teacherSectionFilter">
+            <select id="teacherSectionFilter" aria-label="Section">
+                <option value="all">All Sections</option>
+            </select>
+        </label>
+    </nav>
+
+    <section id="targetGrid" class="teacher-grid" aria-label="Student work">
+        <div class="teacher-empty">Loading student work...</div>
+    </section>
+
+</main>
+
+<footer class="teacher-footer">Children of Fatima School, Inc. &middot; Teacher Review Desk</footer>
+
+<!-- Teacher Profile Photo Options Modal -->
+<div id="teacherPhotoOptionsModal" class="modal-overlay" onclick="if (event.target === this) closeTeacherPhotoOptions()">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="teacherPhotoOptionsTitle" style="max-width: 400px;">
+        <div class="modal-header">
+            <h3 id="teacherPhotoOptionsTitle"><i class="fa-solid fa-image-portrait"></i> Profile Photo</h3>
+            <button type="button" class="modal-close-btn" onclick="closeTeacherPhotoOptions()" aria-label="Close">&times;</button>
+        </div>
+        <div class="photo-options-preview">
+            <img id="teacherPhotoOptionsImg" src="no profile.jpg" alt="Current profile photo">
+        </div>
+        <div class="photo-options-list">
+            <button type="button" class="photo-option-btn" onclick="viewTeacherProfilePhoto()">
+                <i class="fa-solid fa-expand"></i><span>View Photo</span>
+            </button>
+            <button type="button" class="photo-option-btn" onclick="changeTeacherProfilePhoto()">
+                <i class="fa-solid fa-camera"></i><span>Choose Another Photo</span>
+            </button>
+            <button type="button" id="removeTeacherPhotoOption" class="photo-option-btn is-danger" onclick="promptRemoveTeacherProfilePhoto()">
+                <i class="fa-solid fa-trash"></i><span>Remove Photo</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Teacher Profile Photo Viewer Modal -->
+<div id="teacherPhotoViewerModal" class="modal-overlay" onclick="if (event.target === this) closeTeacherPhotoViewer()">
+    <div class="modal-content photo-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="teacherPhotoViewerTitle" style="max-width: 560px;">
+        <div class="modal-header">
+            <h3 id="teacherPhotoViewerTitle"><i class="fa-solid fa-image-portrait"></i> Your Profile Photo</h3>
+            <button type="button" class="modal-close-btn" onclick="closeTeacherPhotoViewer()" aria-label="Close">&times;</button>
+        </div>
+        <img id="teacherPhotoViewerImg" src="no profile.jpg" alt="Profile photo preview">
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="closeTeacherPhotoViewer()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Teacher Profile Photo Upload Modal -->
+<div id="teacherPhotoUploadModal" class="modal-overlay" onclick="if (event.target === this) closeTeacherPhotoUpload()">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="teacherPhotoUploadTitle" style="max-width: 460px;">
+        <div class="modal-header">
+            <h3 id="teacherPhotoUploadTitle"><i class="fa-solid fa-camera"></i> Update Profile Photo</h3>
+            <button type="button" class="modal-close-btn" onclick="closeTeacherPhotoUpload()" aria-label="Close">&times;</button>
+        </div>
+        <form id="teacherPhotoUploadForm" onsubmit="submitTeacherPhoto(event)">
+            <div class="form-group">
+                <label for="teacherPhotoFile">Photo</label>
+                <div class="file-upload-wrapper">
+                    <input type="file" id="teacherPhotoFile" accept="image/*" onchange="previewTeacherPhoto(event)">
+                    <div class="file-upload-prompt" id="teacherPhotoPrompt">
+                        <i class="fa-solid fa-folder-open"></i>
+                        <span>Click or drop a photo here (max 25 MB)</span>
+                    </div>
+                    <img id="teacherPhotoPreview" class="teacher-photo-preview" alt="Selected photo preview" hidden>
+                </div>
+            </div>
+            <p id="teacherPhotoUploadMsg" class="upload-error-msg" style="display:none;"></p>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeTeacherPhotoUpload()">Cancel</button>
+                <button type="submit" class="btn-submit" id="teacherPhotoSubmitBtn">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Teacher Remove Profile Photo Confirmation -->
+<div id="teacherRemovePhotoModal" class="modal-overlay" onclick="if (event.target === this) closeTeacherRemovePhotoModal()">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="teacherRemovePhotoTitle" style="max-width: 420px; text-align: center;">
+        <div class="delete-modal-icon">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 id="teacherRemovePhotoTitle" class="delete-modal-title">Remove Profile Photo?</h3>
+        <p class="delete-modal-text">
+            Your profile will go back to the default picture. You can upload a new one anytime.
+        </p>
+        <div class="modal-actions" style="justify-content: center;">
+            <button type="button" class="btn-cancel" onclick="closeTeacherRemovePhotoModal()">Cancel</button>
+            <button type="button" id="confirmTeacherRemovePhotoBtn" class="btn-submit btn-danger" onclick="confirmRemoveTeacherProfilePhoto()">
+                <i class="fa-solid fa-trash"></i> Yes, Remove
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Teacher Upload Success Animation -->
+<div id="teacherUploadSuccessOverlay" class="upload-success-overlay" role="status" aria-live="polite" onclick="hideTeacherUploadSuccess()">
+    <div class="upload-success-card">
+        <svg class="success-check" viewBox="0 0 52 52" aria-hidden="true">
+            <circle cx="26" cy="26" r="24"></circle>
+            <path d="M14 27l8 8 16-16"></path>
+        </svg>
+        <h3>Successfully Uploaded!</h3>
+        <p id="teacherUploadSuccessText">Your new profile photo has been saved.</p>
+    </div>
+</div>
+
+<!-- Review Modal -->
+<div id="reviewModal" class="modal-overlay">
+    <div class="modal-content review-modal-content" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+        <div class="modal-header">
+            <h3 id="reviewModalTitle"><i class="fa-solid fa-star"></i> Rate Project</h3>
+            <button type="button" class="modal-close-btn" id="closeReviewBtn" aria-label="Close">&times;</button>
+        </div>
+
+        <div id="reviewTargetMeta" class="review-target-meta"></div>
+
+        <section id="reviewPreview" class="rv-preview" aria-label="Project preview" hidden></section>
+
+        <div id="reviewBody"></div>
+
+        <p id="reviewStatus" class="review-status" role="status" aria-live="polite"></p>
+
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="closeReview()">Done</button>
+        </div>
+    </div>
+</div>
+
+<div id="reviewFullImageViewer" class="modal-overlay teacher-full-image-viewer" onclick="if (event.target === this) closeReviewFullImage()" role="dialog" aria-modal="true" aria-labelledby="reviewFullImageTitle" aria-hidden="true">
+    <div class="teacher-full-image-toolbar">
+        <strong id="reviewFullImageTitle">Project full view</strong>
+        <button type="button" id="closeReviewFullImageBtn" class="teacher-full-image-close" onclick="closeReviewFullImage()" aria-label="Close full-size project image">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+    </div>
+    <figure class="teacher-full-image-figure">
+        <img id="reviewFullImage" src="" alt="Student project full-size view">
+        <figcaption id="reviewFullImageCaption"></figcaption>
+    </figure>
+</div>
+
+<script>
+    let me = null;
+    let myProfile = null;
+    let projectTargets = [];
+    let featuredTargets = [];
+    let myReviews = [];
+    let targetMode = 'projects';
+    let searchTerm = '';
+    let activeTarget = null;
+    let activePreviewView = 'file';
+    let reviewPreviewToken = 0;
+    let pendingRating = 0;
+    let lastFullImageTrigger = null;
+    let reviewFullImageOverflow = '';
+    let currentGradeFilter = 'all';
+    let currentStrandFilter = 'all';
+    let currentSectionFilter = 'all';
+    let teacherPhotoFile = null;
+    let teacherPhotoObjectUrl = null;
+    let teacherPhotoSuccessTimer = null;
+    const DEFAULT_TEACHER_AVATAR = 'no profile.jpg';
+    const GRADE_ORDER = ['12', '11'];
+    const STRAND_ORDER = ['ABM', 'HUMSS', 'ICT'];
+    const SECTION_ORDER = {
+        '12': {
+            ABM: ['Maslow', 'Walton'],
+            HUMSS: ['Gandhi', 'Macaulay', 'Mandela'],
+            ICT: ['Gosling', 'Musk']
+        },
+        '11': {
+            ABM: ['Franklin', 'Fabella'],
+            HUMSS: ['Voltaire', 'Sophocles', 'Luther', 'Lincoln'],
+            ICT: ['Stallman', 'Zuckerberg']
+        }
+    };
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        try {
+            const session = await requireProfile();
+            if (!session) return;
+
+            me = session.user;
+            myProfile = session.profile;
+
+            if (myProfile.role !== 'teacher') {
+                window.location.replace(loginDestForRole(myProfile.role));
+                return;
+            }
+
+            document.body.hidden = false;
+            document.getElementById('teacherName').textContent = teacherFullName();
+            setTeacherAvatar(myProfile.avatar_url || DEFAULT_TEACHER_AVATAR);
+            document.getElementById('teacherSearch').addEventListener('input', event => {
+                searchTerm = event.target.value.trim().toLowerCase();
+                renderGrid();
+            });
+            document.getElementById('classFilterBar').addEventListener('click', event => {
+                const button = event.target.closest('button[data-grade-filter], button[data-strand-filter]');
+                if (!button) return;
+
+                if (button.dataset.gradeFilter) {
+                    currentGradeFilter = button.dataset.gradeFilter;
+                    currentSectionFilter = 'all';
+                    document.querySelectorAll('[data-grade-filter]').forEach(tab => {
+                        tab.classList.toggle('active', tab === button);
+                    });
+                } else {
+                    currentStrandFilter = button.dataset.strandFilter;
+                    currentSectionFilter = 'all';
+                    document.querySelectorAll('[data-strand-filter]').forEach(tab => {
+                        tab.classList.toggle('active', tab === button);
+                    });
+                }
+
+                renderGrid();
+            });
+            document.getElementById('teacherSectionFilter').addEventListener('change', event => {
+                currentSectionFilter = event.target.value;
+                renderGrid();
+            });
+            document.getElementById('closeReviewBtn').addEventListener('click', closeReview);
+            document.getElementById('reviewModal').addEventListener('click', event => {
+                if (event.target.id === 'reviewModal') closeReview();
+            });
+            document.getElementById('closeReviewFullImageBtn').addEventListener('click', () => closeReviewFullImage());
+            document.addEventListener('keydown', event => {
+                if (event.key !== 'Escape') return;
+                if (document.getElementById('teacherPhotoUploadModal').classList.contains('active')) {
+                    closeTeacherPhotoUpload();
+                } else if (document.getElementById('teacherRemovePhotoModal').classList.contains('active')) {
+                    closeTeacherRemovePhotoModal();
+                } else if (document.getElementById('teacherPhotoViewerModal').classList.contains('active')) {
+                    closeTeacherPhotoViewer();
+                } else if (document.getElementById('teacherPhotoOptionsModal').classList.contains('active')) {
+                    closeTeacherPhotoOptions();
+                } else if (document.getElementById('reviewFullImageViewer').classList.contains('active')) {
+                    closeReviewFullImage();
+                } else if (document.getElementById('reviewModal').classList.contains('active')) {
+                    closeReview();
+                }
+            });
+            await loadData();
+        } catch (error) {
+            console.error('Could not initialize Review Desk:', error);
+            alert('Could not load the review desk. Please refresh and try again.');
+        }
+    });
+
+
+    function teacherFullName() {
+        const name = `${myProfile?.fname || ''} ${myProfile?.mname || ''} ${myProfile?.lname || ''}`.replace(/\s+/g, ' ').trim();
+        return name || 'Teacher';
+    }
+
+    /* ---------- Teacher profile photo ---------- */
+    function setTeacherAvatar(src) {
+        const avatar = document.getElementById('teacherAvatar');
+        if (avatar) avatar.src = src || DEFAULT_TEACHER_AVATAR;
+    }
+
+    function currentTeacherAvatar() {
+        return document.getElementById('teacherAvatar')?.src || DEFAULT_TEACHER_AVATAR;
+    }
+
+    function openTeacherPhotoOptions() {
+        document.getElementById('teacherPhotoOptionsImg').src = currentTeacherAvatar();
+        document.getElementById('removeTeacherPhotoOption').disabled =
+            !myProfile?.avatar_url && !myProfile?.avatar_path;
+        document.getElementById('teacherPhotoOptionsModal').classList.add('active');
+    }
+
+    function closeTeacherPhotoOptions() {
+        document.getElementById('teacherPhotoOptionsModal').classList.remove('active');
+    }
+
+    function viewTeacherProfilePhoto() {
+        closeTeacherPhotoOptions();
+        document.getElementById('teacherPhotoViewerImg').src = currentTeacherAvatar();
+        document.getElementById('teacherPhotoViewerModal').classList.add('active');
+    }
+
+    function closeTeacherPhotoViewer() {
+        document.getElementById('teacherPhotoViewerModal').classList.remove('active');
+    }
+
+    function changeTeacherProfilePhoto() {
+        closeTeacherPhotoOptions();
+        openTeacherPhotoUpload();
+    }
+
+    function openTeacherPhotoUpload() {
+        teacherPhotoFile = null;
+        releaseTeacherPhotoPreview();
+
+        const input = document.getElementById('teacherPhotoFile');
+        const preview = document.getElementById('teacherPhotoPreview');
+        input.value = '';
+        preview.removeAttribute('src');
+        preview.hidden = true;
+        document.getElementById('teacherPhotoPrompt').hidden = false;
+        hideTeacherPhotoMessage();
+
+        const btn = document.getElementById('teacherPhotoSubmitBtn');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo';
+        document.getElementById('teacherPhotoUploadModal').classList.add('active');
+    }
+
+    function closeTeacherPhotoUpload() {
+        document.getElementById('teacherPhotoUploadModal').classList.remove('active');
+        teacherPhotoFile = null;
+        releaseTeacherPhotoPreview();
+
+        const preview = document.getElementById('teacherPhotoPreview');
+        document.getElementById('teacherPhotoFile').value = '';
+        preview.removeAttribute('src');
+        preview.hidden = true;
+        document.getElementById('teacherPhotoPrompt').hidden = false;
+        hideTeacherPhotoMessage();
+
+        const btn = document.getElementById('teacherPhotoSubmitBtn');
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo';
+        }
+    }
+
+    function releaseTeacherPhotoPreview() {
+        if (!teacherPhotoObjectUrl) return;
+        URL.revokeObjectURL(teacherPhotoObjectUrl);
+        teacherPhotoObjectUrl = null;
+    }
+
+    function previewTeacherPhoto(event) {
+        const input = event.target;
+        const file = input.files[0];
+        const preview = document.getElementById('teacherPhotoPreview');
+
+        hideTeacherPhotoMessage();
+        if (!file) {
+            teacherPhotoFile = null;
+            return;
+        }
+
+        if (!file.type.startsWith('image/')) {
+            teacherPhotoFile = null;
+            releaseTeacherPhotoPreview();
+            preview.removeAttribute('src');
+            preview.hidden = true;
+            document.getElementById('teacherPhotoPrompt').hidden = false;
+            showTeacherPhotoMessage('Please choose an image file.');
+            input.value = '';
+            return;
+        }
+
+        if (file.size > 25 * 1024 * 1024) {
+            teacherPhotoFile = null;
+            releaseTeacherPhotoPreview();
+            preview.removeAttribute('src');
+            preview.hidden = true;
+            document.getElementById('teacherPhotoPrompt').hidden = false;
+            showTeacherPhotoMessage('Please choose an image under 25 MB.');
+            input.value = '';
+            return;
+        }
+
+        teacherPhotoFile = file;
+        releaseTeacherPhotoPreview();
+        teacherPhotoObjectUrl = URL.createObjectURL(file);
+        preview.src = teacherPhotoObjectUrl;
+        preview.hidden = false;
+        document.getElementById('teacherPhotoPrompt').hidden = true;
+    }
+
+    function showTeacherPhotoMessage(text) {
+        const msg = document.getElementById('teacherPhotoUploadMsg');
+        msg.textContent = text;
+        msg.style.display = 'block';
+    }
+
+    function hideTeacherPhotoMessage() {
+        const msg = document.getElementById('teacherPhotoUploadMsg');
+        if (!msg) return;
+        msg.textContent = '';
+        msg.style.display = 'none';
+    }
+
+    async function saveTeacherProfileRow(fields) {
+        const { data, error } = await sb
+            .from('profiles')
+            .update(fields)
+            .eq('id', me.id)
+            .select('*')
+            .maybeSingle();
+
+        if (error) throw error;
+        return data;
+    }
+
+    async function submitTeacherPhoto(event) {
+        event.preventDefault();
+        if (!teacherPhotoFile) {
+            showTeacherPhotoMessage('Choose a photo to upload first.');
+            return;
+        }
+
+        const btn = document.getElementById('teacherPhotoSubmitBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking safety...';
+
+        let verdict;
+        try {
+            verdict = await checkUploadSafety([teacherPhotoFile], '');
+        } catch (error) {
+            console.warn('Could not run the upload safety check:', error);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo';
+            showTeacherPhotoMessage('Could not check this upload right now. Please try again.');
+            return;
+        }
+
+        if (verdict.flagged) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo';
+            await showSafetyWarning(verdict.reasons);
+            return;
+        }
+
+        if (verdict.obvious && verdict.academic && verdict.academic.relevant === false) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo';
+            await showAcademicWarning(verdict.academic.reason);
+            return;
+        }
+
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Uploading...';
+
+        let pendingUploadPath = '';
+        let cleanupWarning = '';
+
+        try {
+            const up = await uploadFile(teacherPhotoFile, me.id, 'avatar');
+            pendingUploadPath = up.path;
+            await saveTeacherProfileRow({ avatar_url: up.url, avatar_path: up.path });
+            pendingUploadPath = '';
+
+            if (myProfile.avatar_path) {
+                try {
+                    await removeFile(myProfile.avatar_path);
+                } catch (cleanupError) {
+                    console.warn('Could not remove the previous avatar:', cleanupError);
+                    cleanupWarning = ' The previous photo could not be removed.';
+                }
+            }
+
+            myProfile.avatar_url = up.url;
+            myProfile.avatar_path = up.path;
+            setTeacherAvatar(up.url);
+
+            closeTeacherPhotoUpload();
+            showTeacherUploadSuccess('Your new profile photo has been saved.' + cleanupWarning);
+        } catch (err) {
+            if (pendingUploadPath) {
+                try {
+                    await removeFile(pendingUploadPath);
+                } catch (cleanupError) {
+                    console.warn('Could not clean up the failed upload:', cleanupError);
+                }
+            }
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo';
+            showTeacherPhotoMessage('Upload failed: ' + (err.message || err));
+        }
+    }
+
+    function promptRemoveTeacherProfilePhoto() {
+        if (!myProfile?.avatar_url && !myProfile?.avatar_path) return;
+        closeTeacherPhotoOptions();
+        document.getElementById('confirmTeacherRemovePhotoBtn').disabled = false;
+        document.getElementById('teacherRemovePhotoModal').classList.add('active');
+    }
+
+    function closeTeacherRemovePhotoModal() {
+        document.getElementById('teacherRemovePhotoModal').classList.remove('active');
+    }
+
+    async function confirmRemoveTeacherProfilePhoto() {
+        const btn = document.getElementById('confirmTeacherRemovePhotoBtn');
+        btn.disabled = true;
+
+        try {
+            const oldPath = myProfile.avatar_path;
+            await saveTeacherProfileRow({ avatar_url: '', avatar_path: '' });
+
+            myProfile.avatar_url = '';
+            myProfile.avatar_path = '';
+            setTeacherAvatar(DEFAULT_TEACHER_AVATAR);
+            closeTeacherRemovePhotoModal();
+
+            if (oldPath) {
+                try {
+                    await removeFile(oldPath);
+                } catch (cleanupError) {
+                    console.warn('Could not remove the old avatar file:', cleanupError);
+                    alert('Profile photo removed, but the old file could not be deleted from storage.');
+                }
+            }
+
+            showTeacherUploadSuccess('Profile photo removed. The default picture is back.');
+        } catch (err) {
+            btn.disabled = false;
+            alert('Could not remove your profile photo: ' + (err.message || err));
+        }
+    }
+
+    function showTeacherUploadSuccess(text) {
+        const overlay = document.getElementById('teacherUploadSuccessOverlay');
+        if (!overlay) return;
+        document.getElementById('teacherUploadSuccessText').textContent = text || '';
+        overlay.classList.remove('show');
+        void overlay.offsetWidth;
+        overlay.classList.add('show');
+        clearTimeout(teacherPhotoSuccessTimer);
+        teacherPhotoSuccessTimer = setTimeout(hideTeacherUploadSuccess, 2400);
+    }
+
+    function hideTeacherUploadSuccess() {
+        clearTimeout(teacherPhotoSuccessTimer);
+        document.getElementById('teacherUploadSuccessOverlay')?.classList.remove('show');
+    }
+
+    function studentName(row) {
+        return nameWithMiddleInitial(row.fname, row.mname, row.lname);
+    }
+
+    function classGrade(value) {
+        const text = String(value || '').trim();
+        const match = text.match(/^(?:grade\s*)?(11|12)$/i);
+        return match ? match[1] : (text || 'Unassigned');
+    }
+
+    function classStrand(value) {
+        const text = normalizeStrand(value).trim().toUpperCase();
+        return STRAND_ORDER.includes(text) ? text : (text || 'Unassigned');
+    }
+
+    function classSection(value) {
+        return String(value || '').trim() || 'Unassigned';
+    }
+
+    function classMeta(target) {
+        return [
+            target.grade && target.grade !== 'Unassigned' ? `Grade ${target.grade}` : '',
+            target.strand && target.strand !== 'Unassigned' ? target.strand : '',
+            target.section && target.section !== 'Unassigned' ? target.section : ''
+        ].filter(Boolean).join(' \u2022 ');
+    }
+
+    function fmtWhen(iso) {
+        return new Date(iso).toLocaleString('en-US', {
+            month: 'short', day: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit'
+        });
+    }
+
+    async function loadData() {
+        const [projRes, featRes, profRes, revRes, namesRes, directoryRes] = await Promise.all([
+            sb.from('projects').select('*').or('is_public.eq.true,visibility.eq.teacher').order('created_at', { ascending: false }),
+            sb.from('featured').select('user_id, slot, image_url, caption').order('user_id').order('slot'),
+            sb.from('public_profiles').select('*'),
+            sb.from('teacher_reviews').select('*').eq('teacher_id', me.id).order('created_at', { ascending: false }),
+            sb.rpc('student_name_directory'),
+            sb.rpc('community_directory')
+        ]);
+
+        const grid = document.getElementById('targetGrid');
+
+        if (projRes.error) {
+            grid.innerHTML = `
+                <div class="teacher-empty">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    Could not load posted projects. Check your connection and refresh.
+                </div>`;
+            return;
+        }
+
+        if (featRes.error) console.warn('Could not load featured works:', featRes.error);
+        if (profRes.error) console.warn('Could not load public teacher profiles:', profRes.error);
+        if (revRes.error) console.warn('Could not load teacher reviews:', revRes.error);
+        if (namesRes.error) console.warn('Could not load the student name directory:', namesRes.error);
+        if (directoryRes.error) console.warn('Could not load the community directory:', directoryRes.error);
+
+        const studentIds = Array.from(new Set((projRes.data || []).map(row => String(row.user_id))));
+        const profileMetaRes = studentIds.length
+            ? await sb.from('profiles')
+                .select('id, fname, lname, grade, strand, section')
+                .in('id', studentIds)
+            : { data: [], error: null };
+
+        if (profileMetaRes.error) console.warn('Could not load teacher project profile metadata:', profileMetaRes.error);
+
+        const profilesById = {};
+        const profileSources = [
+            (directoryRes && !directoryRes.error && directoryRes.data) || [],
+            (profRes && !profRes.error && profRes.data) || [],
+            (profileMetaRes && !profileMetaRes.error && profileMetaRes.data) || [],
+            (namesRes && !namesRes.error && namesRes.data) || []
+        ];
+
+        profileSources.forEach(rows => {
+            rows.forEach(p => {
+                const id = String(p.id);
+                const existing = profilesById[id] || {};
+                profilesById[id] = {
+                    ...existing,
+                    ...p,
+                    grade: p.grade || existing.grade || '',
+                    strand: p.strand || existing.strand || '',
+                    section: p.section || existing.section || ''
+                };
+            });
+        });
+
+        projectTargets = (projRes.data || []).map(row => {
+            const learner = profilesById[String(row.user_id)] || {};
+            return {
+                ...mapProject(row),
+                key: `p${row.id}`,
+                type: 'project',
+                projectId: row.id,
+                studentId: row.user_id,
+                studentName: studentName(learner) || row.author || 'CFSI Student',
+                grade: classGrade(learner.grade),
+                strand: classStrand(learner.strand),
+                section: classSection(learner.section),
+                teacherOnly: row.visibility === 'teacher' && !row.is_public
+            };
+        });
+
+        featuredTargets = (featRes.data || []).map(row => {
+            const learner = profilesById[String(row.user_id)] || {};
+            return {
+                key: `f${row.user_id}-${row.slot}`,
+                type: 'featured',
+                featuredOwnerId: row.user_id,
+                featuredSlot: row.slot,
+                studentId: row.user_id,
+                studentName: studentName(learner) || 'CFSI Student',
+                grade: classGrade(learner.grade),
+                strand: classStrand(learner.strand),
+                section: classSection(learner.section),
+                title: row.caption && row.caption.trim() ? row.caption.trim() : `Featured Work ${row.slot}`,
+                subject: `Slot ${row.slot}`,
+                term: '',
+                date: '',
+                imageUrl: safeUrl(row.image_url)
+            };
+        });
+
+        myReviews = (revRes.data || []).map(mapTeacherReview);
+
+        renderStats();
+        renderGrid();
+    }
+
+    function renderStats() {
+        document.getElementById('statProjects').textContent = projectTargets.length;
+        document.getElementById('statFeatured').textContent = featuredTargets.length;
+        document.getElementById('statReviews').textContent = myReviews
+            .filter(review => review.kind === 'rubric' && teacherRatingValue(review) > 0)
+            .length;
+    }
+
+    function targetMatchesReview(target, review) {
+        if (target.type === 'project') {
+            return review.projectId != null && String(review.projectId) === String(target.projectId);
+        }
+        return review.projectId == null
+            && String(review.studentId) === String(target.studentId)
+            && Number(review.featuredSlot) === Number(target.featuredSlot);
+    }
+
+    function reviewsForTarget(target) {
+        return myReviews.filter(review => targetMatchesReview(target, review));
+    }
+
+    function reviewSummary(target) {
+        const rating = reviewsForTarget(target)
+            .find(review => review.kind === 'rubric' && teacherRatingValue(review) > 0);
+        return { rating: rating ? teacherRatingValue(rating) : 0 };
+    }
+
+    function switchTargetMode(mode) {
+        targetMode = mode;
+        document.querySelectorAll('.teacher-tab').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-mode') === mode);
+        });
+        renderGrid();
+    }
+
+    function compareClassValues(a, b, order) {
+        const aIndex = order.indexOf(a);
+        const bIndex = order.indexOf(b);
+        const aRank = aIndex === -1 ? order.length : aIndex;
+        const bRank = bIndex === -1 ? order.length : bIndex;
+        if (aRank !== bRank) return aRank - bRank;
+        if (aIndex === -1 && bIndex === -1) return String(a).localeCompare(String(b));
+        return 0;
+    }
+
+    function compareProjectTargets(a, b) {
+        const gradeOrder = compareClassValues(a.grade, b.grade, GRADE_ORDER);
+        if (gradeOrder) return gradeOrder;
+
+        const strandOrder = compareClassValues(a.strand, b.strand, STRAND_ORDER);
+        if (strandOrder) return strandOrder;
+
+        const sectionOrder = compareClassValues(
+            a.section,
+            b.section,
+            SECTION_ORDER[a.grade]?.[a.strand] || []
+        );
+        if (sectionOrder) return sectionOrder;
+
+        return a.studentName.localeCompare(b.studentName) || a.title.localeCompare(b.title);
+    }
+
+    function updateSectionFilterOptions() {
+        const select = document.getElementById('teacherSectionFilter');
+        const sections = Array.from(new Set(projectTargets
+            .filter(target => currentGradeFilter === 'all' || target.grade === currentGradeFilter)
+            .filter(target => currentStrandFilter === 'all' || target.strand === currentStrandFilter)
+            .slice()
+            .sort(compareProjectTargets)
+            .map(target => target.section)));
+
+        if (currentSectionFilter !== 'all' && !sections.includes(currentSectionFilter)) {
+            currentSectionFilter = 'all';
+        }
+
+        select.innerHTML = '<option value="all">All Sections</option>' +
+            sections.map(section => `<option value="${esc(section)}">${esc(section)}</option>`).join('');
+        select.value = currentSectionFilter;
+        select.disabled = sections.length === 0;
+    }
+
+    function ratingBadge(target, inProject = false) {
+        const summary = reviewSummary(target);
+        const badgeClass = inProject ? 'teacher-project-rating' : 'teacher-card-rating';
+        return summary.rating
+            ? `<span class="${badgeClass} is-on"><i class="fa-solid fa-star"></i> ${summary.rating}/5</span>`
+            : `<span class="${badgeClass}"><i class="fa-regular fa-star"></i> Not rated yet</span>`;
+    }
+
+    function projectDomain(url) {
+        try {
+            return new URL(url).hostname.replace(/^www\./, '') || 'External link';
+        } catch {
+            return 'External link';
+        }
+    }
+
+    function projectPreview(target) {
+        if (target.category === 'image') {
+            return target.fileUrl
+                ? `<img src="${esc(target.fileUrl)}" alt="" class="teacher-project-media">`
+                : '<span class="teacher-type-preview is-image"><i class="fa-solid fa-image"></i><span>Image</span></span>';
+        }
+
+        if (target.category === 'video' && target.fileUrl) {
+            return `<video src="${esc(target.fileUrl)}" class="teacher-project-media" preload="metadata" muted playsinline aria-hidden="true"></video>`;
+        }
+
+        const liveUrl = getLivePreviewUrl(target);
+        if (liveUrl) {
+            return `
+                <span class="teacher-link-preview">
+                    <span class="teacher-link-bar"><i></i><i></i><i></i></span>
+                    <span class="teacher-link-domain">${esc(projectDomain(liveUrl))}</span>
+                    <i class="fa-solid fa-globe"></i>
+                </span>`;
+        }
+
+        if (target.teamsUrl && target.category === 'link') {
+            const meta = teamsKindMeta(target.teamsKind || teamsArtifactKind(target.teamsUrl));
+            return `
+                <span class="teacher-type-preview is-teams">
+                    <i class="fa-brands fa-microsoft"></i>
+                    <span>${esc(meta.label)}</span>
+                    <em>${esc(projectDomain(target.teamsUrl))}</em>
+                </span>`;
+        }
+
+        const fileTypes = {
+            pdf: { icon: 'fa-file-pdf', label: 'PDF document', className: 'is-pdf' },
+            document: { icon: 'fa-file-lines', label: 'Document', className: 'is-document' },
+            video: { icon: 'fa-circle-play', label: 'Video', className: 'is-video' }
+        };
+        const fileType = fileTypes[target.category];
+        if (fileType) {
+            const fileName = String(target.fileName || target.fileUrl || '').split(/[?#]/)[0];
+            const extension = fileName.match(/\.([a-z0-9]{1,5})$/i);
+            return `
+                <span class="teacher-type-preview ${fileType.className}">
+                    <i class="fa-solid ${fileType.icon}"></i>
+                    <span>${esc(extension ? extension[1].toUpperCase() : fileType.label)}</span>
+                </span>`;
+        }
+
+        const url = target.fileUrl || target.liveUrl || '';
+        return `
+            <span class="teacher-type-preview is-link">
+                <i class="fa-solid fa-link"></i>
+                <span>${esc(projectDomain(url))}</span>
+            </span>`;
+    }
+
+    function renderProjectItem(target) {
+        return `
+            <button type="button" class="teacher-project-item" onclick="openReview('${target.key}')"
+                    aria-label="Rate ${esc(target.title)} by ${esc(target.studentName)}">
+                <span class="teacher-project-thumb" aria-hidden="true">${projectPreview(target)}</span>
+                <span class="teacher-project-copy">
+                    <span class="teacher-project-title">${esc(target.title)}</span>
+                    <span class="teacher-project-meta">${esc([target.subject, target.term, target.date].filter(Boolean).join(' \u2022 '))}</span>
+                    <span class="teacher-project-bottom">
+                        ${ratingBadge(target, true)}
+                        <span class="teacher-project-action"><i class="fa-solid fa-star"></i> Rate</span>
+                    </span>
+                </span>
+            </button>`;
+    }
+
+    function groupProjectsByStudent(list, featuredList) {
+        const groups = new Map();
+        list.forEach(target => {
+            const id = String(target.studentId);
+            if (!groups.has(id)) groups.set(id, { studentId: target.studentId, projects: [], featured: [] });
+            groups.get(id).projects.push(target);
+        });
+        featuredList.forEach(target => {
+            const group = groups.get(String(target.studentId));
+            if (group) group.featured.push(target);
+        });
+
+        return Array.from(groups.values())
+            .map(group => ({
+                ...group,
+                projects: group.projects.slice().sort((a, b) =>
+                    (b.timestamp || 0) - (a.timestamp || 0) || a.title.localeCompare(b.title)),
+                featured: group.featured.slice().sort((a, b) =>
+                    Number(a.featuredSlot) - Number(b.featuredSlot) || a.title.localeCompare(b.title))
+            }))
+            .sort((a, b) => compareProjectTargets(a.projects[0], b.projects[0]));
+    }
+
+    function renderFeaturedItem(target) {
+        const preview = target.imageUrl
+            ? `<img src="${esc(target.imageUrl)}" alt="" class="teacher-project-media">`
+            : '<span class="teacher-type-preview is-featured"><i class="fa-solid fa-star"></i><span>Featured</span></span>';
+
+        return `
+            <button type="button" class="teacher-project-item teacher-featured-item" onclick="openReview('${target.key}')"
+                    aria-label="Rate featured work ${esc(target.title)} by ${esc(target.studentName)}">
+                <span class="teacher-project-thumb" aria-hidden="true">${preview}</span>
+                <span class="teacher-project-copy">
+                    <span class="teacher-project-kind"><i class="fa-solid fa-star"></i> Featured</span>
+                    <span class="teacher-project-title">${esc(target.title)}</span>
+                    <span class="teacher-project-meta">Featured slot ${esc(target.featuredSlot)}</span>
+                    <span class="teacher-project-bottom">
+                        ${ratingBadge(target, true)}
+                        <span class="teacher-project-action"><i class="fa-solid fa-star"></i> Rate</span>
+                    </span>
+                </span>
+            </button>`;
+    }
+
+    function renderStudentCard(group) {
+        const first = group.projects[0];
+        return `
+            <article class="teacher-card teacher-student-card">
+                <div class="teacher-card-body">
+                    <h3>${esc(first.studentName)}</h3>
+                    <p class="teacher-card-meta">${esc(classMeta(first))}</p>
+                    <div class="teacher-project-list">
+                        ${group.projects.map(renderProjectItem).join('')}
+                        ${group.featured.map(renderFeaturedItem).join('')}
+                    </div>
+                </div>
+            </article>`;
+    }
+
+    function renderFeaturedCard(target) {
+        const summary = reviewSummary(target);
+        const preview = target.imageUrl
+            ? `<img src="${esc(target.imageUrl)}" alt="${esc(target.title)}" class="teacher-card-img">`
+            : '<div class="teacher-card-icon"><i class="fa-solid fa-star"></i></div>';
+
+        return `
+            <article class="teacher-card">
+                <div class="teacher-card-preview">${preview}</div>
+                <div class="teacher-card-body">
+                    <span class="teacher-card-tag">Featured Work</span>
+                    <h3>${esc(target.title)}</h3>
+                    <p class="teacher-card-student"><i class="fa-solid fa-user-graduate"></i> ${esc(target.studentName)}</p>
+                    <p class="teacher-card-meta">${esc([classMeta(target), target.date].filter(Boolean).join(' \u2022 '))}</p>
+                    <div class="teacher-card-badges">${ratingBadge(target)}</div>
+                    <button type="button" class="teacher-card-btn" onclick="openReview('${target.key}')">
+                        <i class="fa-solid fa-star"></i> ${summary.rating ? 'Update Rating' : 'Rate Project'}
+                    </button>
+                </div>
+            </article>`;
+    }
+
+    function renderGrid() {
+        const grid = document.getElementById('targetGrid');
+        const filterBar = document.getElementById('classFilterBar');
+
+        if (targetMode === 'projects') updateSectionFilterOptions();
+
+        const matchesCurrentView = target => {
+            if (targetMode === 'projects') {
+                if (currentGradeFilter !== 'all' && target.grade !== currentGradeFilter) return false;
+                if (currentStrandFilter !== 'all' && target.strand !== currentStrandFilter) return false;
+                if (currentSectionFilter !== 'all' && target.section !== currentSectionFilter) return false;
+            }
+            if (!searchTerm) return true;
+            return `${target.studentName} ${target.title} ${target.subject} ${target.term} ${classMeta(target)}`
+                .toLowerCase()
+                .includes(searchTerm);
+        };
+
+        const list = (targetMode === 'projects' ? projectTargets : featuredTargets).filter(matchesCurrentView);
+        const featuredList = targetMode === 'projects' ? featuredTargets.filter(matchesCurrentView) : [];
+        const studentGroups = targetMode === 'projects' ? groupProjectsByStudent(list, featuredList) : [];
+        filterBar.hidden = targetMode !== 'projects' || !projectTargets.length;
+
+        if (!list.length) {
+            grid.innerHTML = `
+                <div class="teacher-empty">
+                    <i class="fa-regular fa-folder-open"></i>
+                    ${targetMode === 'projects'
+                        ? 'No posted projects match these filters yet.'
+                        : 'No featured works match this search yet.'}
+                </div>`;
+            return;
+        }
+
+        grid.innerHTML = targetMode === 'projects'
+            ? studentGroups.map(renderStudentCard).join('')
+            : list.map(renderFeaturedCard).join('');
+    }
+
+    function findTarget(key) {
+        return [...projectTargets, ...featuredTargets].find(target => target.key === key) || null;
+    }
+
+    function openReview(key) {
+        const target = findTarget(key);
+        if (!target) return;
+
+        activeTarget = target;
+        pendingRating = reviewSummary(target).rating;
+
+        document.getElementById('reviewModalTitle').innerHTML =
+            `<i class="fa-solid fa-star"></i> ${esc(target.title)}`;
+        document.getElementById('reviewTargetMeta').innerHTML = `
+            <span><i class="fa-solid fa-user-graduate"></i> ${esc(target.studentName)}</span>
+            <span><i class="fa-solid fa-tag"></i> ${esc(target.type === 'featured' ? `Featured slot ${target.featuredSlot}` : target.subject)}</span>`;
+
+        setReviewStatus('');
+        renderReviewPreview(true);
+        renderReviewBody();
+        document.getElementById('reviewModal').classList.add('active');
+        document.querySelector('#reviewModal .modal-content').scrollTop = 0;
+    }
+
+    const REVIEW_TEXT_EXTENSIONS = ['txt', 'md', 'markdown', 'csv', 'json', 'xml', 'yml', 'yaml', 'log', 'ini', 'css', 'js', 'mjs', 'cjs', 'jsx', 'ts', 'tsx', 'py', 'java', 'c', 'cpp', 'h', 'rb', 'php', 'sql', 'sh', 'bat'];
+    const REVIEW_MAX_TEXT_PREVIEW_CHARS = 150000;
+    let reviewMammothPromise = null;
+
+    function renderReviewPreview(resetView = false) {
+        const preview = document.getElementById('reviewPreview');
+        if (!activeTarget) {
+            preview.hidden = true;
+            preview.innerHTML = '';
+            return;
+        }
+
+        const fileUrl = safeUrl(activeTarget.fileUrl || (activeTarget.type === 'featured' ? activeTarget.imageUrl : ''));
+        const liveUrl = safeUrl(getLivePreviewUrl(activeTarget));
+        const hasSeparateFile = !!fileUrl && !!liveUrl && fileUrl !== liveUrl;
+        const fileName = activeTarget.fileName || activeTarget.title || 'Student work';
+
+        if (resetView) activePreviewView = liveUrl ? 'live' : 'file';
+        if (activePreviewView === 'file' && !fileUrl && liveUrl) activePreviewView = 'live';
+
+        const showLive = !!liveUrl && activePreviewView === 'live';
+        const teamsOnly = !showLive && !!activeTarget.teamsUrl && activeTarget.category === 'link';
+        const isImage = !showLive && !teamsOnly && (activeTarget.type === 'featured' || activeTarget.category === 'image');
+        const isVideo = !showLive && !teamsOnly && activeTarget.category === 'video';
+        const isPdf = !showLive && !teamsOnly && activeTarget.category === 'pdf';
+        const isDocument = !showLive && !teamsOnly && activeTarget.category === 'document';
+
+        const typeMeta = showLive
+            ? { icon: 'fa-globe', label: 'Live app' }
+            : teamsOnly
+                ? { icon: 'fa-brands fa-microsoft', label: 'Microsoft Teams' }
+                : isImage
+                    ? { icon: 'fa-solid fa-image', label: 'Photo' }
+                    : isVideo
+                        ? { icon: 'fa-solid fa-video', label: 'Video' }
+                        : isPdf
+                            ? { icon: 'fa-solid fa-file-pdf', label: 'PDF' }
+                            : isDocument
+                                ? { icon: 'fa-solid fa-file-lines', label: 'Document' }
+                                : { icon: 'fa-solid fa-link', label: 'Web link' };
+
+        let actionUrl = '';
+        let actionLabel = '';
+        let actionIcon = 'fa-solid fa-arrow-up-right-from-square';
+        let actionDownload = false;
+        let actionNewTab = false;
+
+        if (showLive) {
+            actionUrl = liveUrl;
+            actionLabel = 'Open live app';
+            actionNewTab = true;
+        } else if (teamsOnly) {
+            actionUrl = activeTarget.teamsUrl;
+            actionLabel = teamsActionLabel(activeTarget.teamsUrl);
+            actionNewTab = true;
+        } else if (fileUrl) {
+            actionUrl = isImage ? fileUrl : downloadUrl(fileUrl, fileName);
+            actionLabel = isImage ? 'Open full size' : 'Download file';
+            actionIcon = isImage ? actionIcon : 'fa-solid fa-download';
+            actionDownload = !isImage;
+            actionNewTab = false;
+        }
+
+        let noteHtml = '';
+        if (showLive) {
+            noteHtml = 'Some websites block embedded previews or require sign-in. Use Open live app if the preview stays blank.';
+        } else if (isPdf) {
+            noteHtml = 'If the PDF does not display in your browser, use Download file to open it.';
+        }
+
+        if (!showLive && !teamsOnly && activeTarget.teamsUrl && fileUrl && fileUrl !== activeTarget.teamsUrl) {
+            noteHtml += `${noteHtml ? ' ' : ''}Imported from Microsoft Teams. <a href="${esc(activeTarget.teamsUrl)}" target="_blank" rel="noopener noreferrer">Open original</a>`;
+        }
+
+        preview.hidden = false;
+        preview.innerHTML = `
+            <div class="rv-preview-head">
+                <div class="rv-preview-heading">
+                    <span class="rv-preview-type"><i class="${typeMeta.icon}"></i></span>
+                    <div>
+                        <strong>Project preview</strong>
+                        <span title="${esc(fileName)}">${esc(typeMeta.label)} &middot; ${esc(fileName)}</span>
+                    </div>
+                </div>
+                <div class="rv-preview-controls">
+                    ${hasSeparateFile ? `
+                        <div class="rv-preview-tabs" role="group" aria-label="Preview view">
+                            <button type="button" class="rv-preview-tab${activePreviewView === 'file' ? ' is-active' : ''}"
+                                    onclick="switchReviewPreview('file')"><i class="fa-solid fa-file"></i> File</button>
+                            <button type="button" class="rv-preview-tab${activePreviewView === 'live' ? ' is-active' : ''}"
+                                    onclick="switchReviewPreview('live')"><i class="fa-solid fa-globe"></i> Live app</button>
+                        </div>` : ''}
+                    ${actionUrl ? isImage ? `
+                        <button type="button" id="openReviewFullImageBtn" class="rv-preview-action">
+                            <i class="${actionIcon}"></i> ${esc(actionLabel)}
+                        </button>` : `
+                        <a class="rv-preview-action" href="${esc(actionUrl)}"${actionDownload ? ` download="${esc(fileName)}"` : ''}${actionNewTab ? ' target="_blank" rel="noopener noreferrer"' : ''}>
+                            <i class="${actionIcon}"></i> ${esc(actionLabel)}
+                        </a>` : ''}
+                </div>
+            </div>
+            <div id="reviewPreviewStage" class="rv-preview-stage${showLive ? ' is-live' : ''}"></div>
+            ${noteHtml ? `<p class="rv-preview-note">${noteHtml}</p>` : ''}`;
+
+        document.getElementById('openReviewFullImageBtn')?.addEventListener('click', () => {
+            openReviewFullImage(fileUrl, fileName);
+        });
+
+        const stage = document.getElementById('reviewPreviewStage');
+        const token = ++reviewPreviewToken;
+
+        if (showLive) {
+            renderReviewLiveStage(activeTarget, stage, liveUrl);
+        } else if (teamsOnly) {
+            renderReviewTeamsStage(activeTarget, stage);
+        } else if (isImage) {
+            renderReviewImageStage(activeTarget, stage, fileUrl);
+        } else if (isVideo) {
+            renderReviewVideoStage(activeTarget, stage, fileUrl);
+        } else if (isPdf) {
+            renderReviewPdfStage(activeTarget, stage, fileUrl);
+        } else if (isDocument) {
+            renderReviewDocumentStage(activeTarget, stage, fileUrl, token);
+        } else {
+            renderReviewPlaceholder(stage, 'fa-solid fa-link', fileName, 'No live preview is available for this link. Use the action above to open it.');
+        }
+    }
+
+    function openReviewFullImage(src, title) {
+        if (!src) return;
+
+        lastFullImageTrigger = document.activeElement;
+        reviewFullImageOverflow = document.body.style.overflow;
+        document.getElementById('reviewFullImage').src = src;
+        document.getElementById('reviewFullImage').alt = title || 'Student project full-size view';
+        document.getElementById('reviewFullImageCaption').textContent = title || '';
+
+        const viewer = document.getElementById('reviewFullImageViewer');
+        viewer.classList.add('active');
+        viewer.setAttribute('aria-hidden', 'false');
+        document.getElementById('reviewModal').inert = true;
+        document.body.style.overflow = 'hidden';
+        document.getElementById('closeReviewFullImageBtn').focus();
+    }
+
+    function closeReviewFullImage(restoreFocus = true) {
+        const viewer = document.getElementById('reviewFullImageViewer');
+        if (!viewer.classList.contains('active')) return;
+
+        viewer.classList.remove('active');
+        viewer.setAttribute('aria-hidden', 'true');
+        document.getElementById('reviewModal').inert = false;
+        document.body.style.overflow = reviewFullImageOverflow;
+
+        if (restoreFocus && lastFullImageTrigger && document.contains(lastFullImageTrigger)) {
+            lastFullImageTrigger.focus();
+        }
+        lastFullImageTrigger = null;
+    }
+
+    function switchReviewPreview(view) {
+        if (!activeTarget || (view !== 'file' && view !== 'live')) return;
+        activePreviewView = view;
+        renderReviewPreview();
+    }
+
+    function renderReviewLiveStage(target, stage, liveUrl) {
+        stage.innerHTML = `
+            <div class="rv-live-shell">
+                <div class="rv-live-bar">
+                    <span class="rv-live-dots"><i></i><i></i><i></i></span>
+                    <span title="${esc(liveUrl)}">${esc(projectDomain(liveUrl))}</span>
+                </div>
+                <div class="rv-live-viewport">
+                    <div class="rv-preview-loader"><span class="rv-preview-spinner"></span> Loading live preview...</div>
+                    <iframe src="${esc(liveUrl)}" title="Live preview of ${esc(target.title)}"
+                            sandbox="allow-scripts allow-forms allow-popups allow-modals allow-downloads allow-presentation"
+                            referrerpolicy="no-referrer"
+                            allow="fullscreen; clipboard-write; autoplay; encrypted-media"></iframe>
+                </div>
+            </div>`;
+
+        const frame = stage.querySelector('iframe');
+        const loader = stage.querySelector('.rv-preview-loader');
+        const reveal = () => { if (loader && loader.parentNode) loader.remove(); };
+        if (frame) {
+            frame.addEventListener('load', reveal, { once: true });
+            setTimeout(reveal, 9000);
+        }
+    }
+
+    function renderReviewTeamsStage(target, stage) {
+        const meta = teamsKindMeta(target.teamsKind || teamsArtifactKind(target.teamsUrl));
+        stage.innerHTML = `
+            <div class="rv-preview-placeholder">
+                <i class="fa-brands fa-microsoft"></i>
+                <strong>${esc(meta.label)}</strong>
+                <span>${esc(target.title)} &middot; ${esc(projectDomain(target.teamsUrl))}</span>
+                <em>A school Microsoft account may be required. Open the original to view it.</em>
+            </div>`;
+    }
+
+    function renderReviewImageStage(target, stage, fileUrl) {
+        if (!fileUrl) {
+            renderReviewPlaceholder(stage, 'fa-solid fa-image', target.title, 'No photo is attached to this work.');
+            return;
+        }
+        stage.innerHTML = `<img src="${esc(fileUrl)}" alt="${esc(target.title)}" class="rv-preview-media">`;
+        const image = stage.querySelector('img');
+        if (image) image.addEventListener('error', () => {
+            renderReviewPlaceholder(stage, 'fa-solid fa-triangle-exclamation', target.fileName || target.title, 'The photo could not load. Use Open full size to try again.');
+        }, { once: true });
+    }
+
+    function renderReviewVideoStage(target, stage, fileUrl) {
+        if (!fileUrl) {
+            renderReviewPlaceholder(stage, 'fa-solid fa-video', target.title, 'No video is attached to this work.');
+            return;
+        }
+        stage.innerHTML = `
+            <video class="rv-preview-media" controls playsinline preload="metadata">
+                <source src="${esc(fileUrl)}"${target.mimeType ? ` type="${esc(target.mimeType)}"` : ''}>
+            </video>`;
+        const video = stage.querySelector('video');
+        if (video) video.addEventListener('error', () => {
+            renderReviewPlaceholder(stage, 'fa-solid fa-triangle-exclamation', target.fileName || target.title, 'The video could not load. Download the file to open it.');
+        }, { once: true });
+    }
+
+    function renderReviewPdfStage(target, stage, fileUrl) {
+        if (!fileUrl) {
+            renderReviewPlaceholder(stage, 'fa-solid fa-file-pdf', target.title, 'No PDF is attached to this work.');
+            return;
+        }
+        stage.innerHTML = `
+            <div class="rv-preview-loader"><span class="rv-preview-spinner"></span> Loading PDF...</div>
+            <iframe src="${esc(fileUrl)}" class="rv-preview-frame" title="PDF preview of ${esc(target.title)}"
+                    sandbox="allow-scripts allow-downloads allow-presentation" referrerpolicy="no-referrer"></iframe>`;
+        const frame = stage.querySelector('iframe');
+        const loader = stage.querySelector('.rv-preview-loader');
+        const reveal = () => { if (loader && loader.parentNode) loader.remove(); };
+        if (frame) {
+            frame.addEventListener('load', reveal, { once: true });
+            setTimeout(reveal, 8000);
+        }
+    }
+
+    async function renderReviewDocumentStage(target, stage, fileUrl, token) {
+        const name = String(target.fileName || target.fileUrl || target.title || '').split(/[?#]/)[0];
+        const match = name.match(/\.([a-z0-9]+)$/i);
+        const ext = match ? match[1].toLowerCase() : '';
+
+        if (!fileUrl) {
+            renderReviewPlaceholder(stage, 'fa-solid fa-file-lines', target.title, 'No file is attached to this work.');
+            return;
+        }
+        if (['zip', 'rar', '7z'].includes(ext)) {
+            renderReviewPlaceholder(stage, 'fa-solid fa-file-zipper', target.fileName || target.title, 'Archives cannot be previewed in the browser. Download the file to open it.');
+            return;
+        }
+
+        const isWord = ext === 'docx' || /wordprocessingml\.document/i.test(target.mimeType || '');
+        const isLegacyWord = ext === 'doc' && !isWord;
+        const isText = REVIEW_TEXT_EXTENSIONS.includes(ext);
+
+        if (isLegacyWord) {
+            renderReviewPlaceholder(stage, 'fa-solid fa-file-word', target.fileName || target.title, 'Legacy .doc files cannot be previewed in the browser. Download the file to open it.');
+            return;
+        }
+        if (!isWord && !isText) {
+            renderReviewPlaceholder(stage, 'fa-solid fa-file-lines', target.fileName || target.title, 'This file type cannot be previewed in the browser. Download the file to open it.');
+            return;
+        }
+
+        stage.setAttribute('aria-busy', 'true');
+        stage.innerHTML = `<div class="rv-preview-placeholder"><span class="rv-preview-spinner"></span><strong>Loading ${isWord ? 'document' : 'file'} preview...</strong></div>`;
+
+        try {
+            if (isWord) {
+                const [mammoth, response] = await Promise.all([loadReviewMammoth(), fetch(fileUrl)]);
+                if (!response.ok) throw new Error('Could not download the document');
+                const arrayBuffer = await response.arrayBuffer();
+                const result = await mammoth.convertToHtml({ arrayBuffer });
+                if (token !== reviewPreviewToken) return;
+                const page = reviewWordPreviewPage(result.value || '<p><em>This document appears to be empty.</em></p>');
+                stage.innerHTML = `
+                    <div class="rv-document-shell">
+                        <div class="rv-document-bar">
+                            <i class="fa-solid fa-file-word"></i>
+                            <span>${esc(target.fileName || target.title)}</span>
+                            <em>Word document &middot; read only</em>
+                        </div>
+                        <iframe class="rv-preview-frame" sandbox="" title="Document preview of ${esc(target.title)}" srcdoc="${esc(page)}"></iframe>
+                    </div>`;
+            } else {
+                const response = await fetch(fileUrl);
+                if (!response.ok) throw new Error('Could not download the file');
+                let text = await response.text();
+                if (token !== reviewPreviewToken) return;
+                const truncated = text.length > REVIEW_MAX_TEXT_PREVIEW_CHARS;
+                if (truncated) text = text.slice(0, REVIEW_MAX_TEXT_PREVIEW_CHARS);
+                const lineCount = text ? text.split('\n').length : 0;
+                stage.innerHTML = `
+                    <div class="rv-document-shell">
+                        <div class="rv-document-bar">
+                            <i class="fa-solid fa-file-code"></i>
+                            <span>${esc(target.fileName || target.title)}</span>
+                            <em>${lineCount} line${lineCount === 1 ? '' : 's'}${truncated ? ' &middot; preview truncated' : ''}</em>
+                        </div>
+                        <pre class="rv-text-viewer">${text ? esc(text) : 'This file is empty.'}</pre>
+                    </div>`;
+            }
+            stage.setAttribute('aria-busy', 'false');
+        } catch (error) {
+            if (token !== reviewPreviewToken) return;
+            stage.setAttribute('aria-busy', 'false');
+            renderReviewPlaceholder(stage, 'fa-solid fa-triangle-exclamation', target.fileName || target.title, 'The preview could not load right now. Download the file to view it.');
+        }
+    }
+
+    function renderReviewPlaceholder(stage, icon, title, message) {
+        stage.className = 'rv-preview-stage';
+        stage.removeAttribute('aria-busy');
+        stage.innerHTML = `
+            <div class="rv-preview-placeholder">
+                <i class="${icon}"></i>
+                <strong>${esc(title)}</strong>
+                <span>${esc(message)}</span>
+            </div>`;
+    }
+
+    function loadReviewMammoth() {
+        if (window.mammoth) return Promise.resolve(window.mammoth);
+        if (!reviewMammothPromise) {
+            reviewMammothPromise = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js';
+                script.async = true;
+                script.onload = () => resolve(window.mammoth);
+                script.onerror = () => {
+                    reviewMammothPromise = null;
+                    reject(new Error('Document viewer failed to load'));
+                };
+                document.head.appendChild(script);
+            });
+        }
+        return reviewMammothPromise;
+    }
+
+    function reviewWordPreviewPage(innerHtml) {
+        const dark = document.documentElement.dataset.mode === 'dark';
+        return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+            :root { color-scheme: ${dark ? 'dark' : 'light'}; }
+            body { margin: 0; padding: 26px 30px 40px; font-family: 'Segoe UI', Calibri, Arial, sans-serif; font-size: 14px; line-height: 1.6; color: ${dark ? '#ffffff' : '#1e293b'}; background: ${dark ? '#111827' : '#ffffff'}; }
+            h1, h2, h3, h4, h5 { color: ${dark ? '#ffffff' : '#0B2545'}; line-height: 1.3; margin: 1.2em 0 0.5em; }
+            h1 { font-size: 22px; } h2 { font-size: 18px; } h3 { font-size: 15.5px; }
+            p { margin: 0 0 0.9em; }
+            img { max-width: 100%; height: auto; }
+            table { border-collapse: collapse; width: 100%; margin: 0.9em 0; font-size: 13px; }
+            td, th { border: 1px solid ${dark ? '#475569' : '#cbd5e1'}; padding: 6px 9px; vertical-align: top; }
+            th { background: ${dark ? '#1e293b' : '#f1f5f9'}; text-align: left; }
+            ul, ol { margin: 0 0 0.9em; padding-left: 22px; }
+            blockquote { margin: 0.9em 0; padding: 4px 14px; border-left: 3px solid ${dark ? '#64748b' : '#cbd5e1'}; color: ${dark ? '#ffffff' : '#475569'}; }
+            code { font-family: Consolas, monospace; background: ${dark ? '#1e293b' : '#f1f5f9'}; padding: 1px 4px; border-radius: 4px; }
+            a { color: ${dark ? '#93c5fd' : '#0c5cbe'}; }
+        </style></head><body>${innerHtml}</body></html>`;
+    }
+
+    function closeReview() {
+        closeReviewFullImage(false);
+        reviewPreviewToken += 1;
+        const preview = document.getElementById('reviewPreview');
+        preview.hidden = true;
+        preview.innerHTML = '';
+        document.getElementById('reviewModal').classList.remove('active');
+        activeTarget = null;
+        activePreviewView = 'file';
+    }
+
+    function setReviewStatus(text, isError) {
+        const el = document.getElementById('reviewStatus');
+        el.textContent = text;
+        el.classList.toggle('is-error', !!isError);
+    }
+
+    function renderReviewBody() {
+        const body = document.getElementById('reviewBody');
+        if (!activeTarget) {
+            body.innerHTML = '';
+            return;
+        }
+
+        const rows = reviewsForTarget(activeTarget);
+        const rating = rows.find(r => r.kind === 'rubric' && teacherRatingValue(r) > 0);
+        const feedback = rows.filter(r => r.kind === 'feedback' && r.message);
+        const current = rating ? teacherRatingValue(rating) : 0;
+
+        const currentHtml = rating ? `
+            <div class="rv-existing">
+                <div class="rv-existing-item">
+                    <div class="rv-existing-head">
+                        <strong>Your current rating</strong>
+                        <span>${esc(fmtWhen(rating.updatedAt || rating.createdAt))}</span>
+                    </div>
+                    <p class="rv-current-rating">${teacherStarsHtml(current)} <strong>${current}/5</strong></p>
+                    ${rating.message ? `<p>${esc(rating.message)}</p>` : ''}
+                </div>
+            </div>` : '<p class="rv-hint">You have not rated this work yet.</p>';
+
+        const feedbackHtml = feedback.length ? `
+            <h4 class="rv-subtitle">Previous feedback</h4>
+            <div class="rv-existing">
+                ${feedback.map(r => `
+                    <div class="rv-existing-item">
+                        <div class="rv-existing-head">
+                            <strong>${esc(teacherFullName())}</strong>
+                            <span>${esc(fmtWhen(r.createdAt))}</span>
+                        </div>
+                        <p>${esc(r.message)}</p>
+                    </div>`).join('')}
+            </div>` : '';
+
+        body.innerHTML = `
+            ${currentHtml}
+            ${feedbackHtml}
+            <div class="rv-form">
+                <label>Your rating</label>
+                <div id="ratingPicker" class="rv-stars" role="radiogroup" aria-label="Rate this work from 1 to 5 stars">
+                    ${[1, 2, 3, 4, 5].map(n => `
+                        <button type="button" class="rv-star${n <= current ? ' is-on' : ''}"
+                                data-value="${n}" role="radio" aria-checked="${n === current}"
+                                aria-label="${n} star${n === 1 ? '' : 's'}" onclick="setRating(${n})">
+                            <i class="fa-solid fa-star"></i>
+                        </button>`).join('')}
+                </div>
+                <p class="rv-rating-label" id="ratingLabel">${ratingLabelText(current)}</p>
+
+                <label for="ratingNote">Comment (optional)</label>
+                <textarea id="ratingNote" rows="3" maxlength="2000"
+                          placeholder="What stood out? What could be improved?">${esc(rating ? rating.message : '')}</textarea>
+
+                <button type="button" class="btn-submit rv-submit" onclick="saveRating(this)">
+                    <i class="fa-solid fa-star"></i> ${rating ? 'Update Rating' : 'Save Rating'}
+                </button>
+            </div>`;
+    }
+
+    function ratingLabelText(value) {
+        return value ? `${value} of 5 stars` : 'Choose 1 to 5 stars.';
+    }
+
+    function setRating(value) {
+        pendingRating = value;
+        document.querySelectorAll('#ratingPicker .rv-star').forEach(btn => {
+            const n = Number(btn.getAttribute('data-value'));
+            btn.classList.toggle('is-on', n <= value);
+            btn.setAttribute('aria-checked', String(n === value));
+        });
+        const label = document.getElementById('ratingLabel');
+        if (label) label.textContent = ratingLabelText(value);
+    }
+
+    async function saveRating(button) {
+        if (!pendingRating) {
+            setReviewStatus('Choose a star rating before saving.', true);
+            return;
+        }
+        const note = document.getElementById('ratingNote').value.trim();
+
+        if (note) {
+            const noteVerdict = await checkTextSafety(note, { context: 'feedback', remote: true });
+            if (noteVerdict.flagged) {
+                await showSafetyWarning(noteVerdict.reasons, {
+                    mode: 'text',
+                    title: 'Comment blocked by Safety Check',
+                    subtitle: 'Teacher comments must stay respectful and academic:'
+                });
+                return;
+            }
+            if (noteVerdict.academic && noteVerdict.academic.relevant === false) {
+                await showAcademicWarning(noteVerdict.academic.reason, {
+                    mode: 'text',
+                    title: 'Please keep comments academic'
+                });
+                return;
+            }
+        }
+        const scores = {};
+        TEACHER_RATING_SCORE_KEYS.forEach(key => { scores[key] = pendingRating; });
+        await submitFromForm(button, { kind: 'rubric', scores, message: note }, 'Rating saved. The student can see your stars now.');
+    }
+
+    function currentTargetPayload() {
+        return activeTarget.type === 'project'
+            ? { projectId: activeTarget.projectId, featuredOwnerId: null, featuredSlot: null }
+            : { projectId: null, featuredOwnerId: activeTarget.featuredOwnerId, featuredSlot: activeTarget.featuredSlot };
+    }
+
+    async function refreshReviews() {
+        try {
+            const { data, error } = await sb.from('teacher_reviews')
+                .select('*')
+                .eq('teacher_id', me.id)
+                .order('created_at', { ascending: false });
+            if (error) throw error;
+            myReviews = (data || []).map(mapTeacherReview);
+            renderStats();
+            renderGrid();
+            return true;
+        } catch (error) {
+            console.warn('Could not refresh teacher reviews:', error);
+            return false;
+        }
+    }
+
+    async function submitFromForm(button, payload, successText) {
+        if (!activeTarget) return;
+        const target = activeTarget;
+        const targetPayload = currentTargetPayload();
+        button.disabled = true;
+        setReviewStatus('Saving...');
+        try {
+            await submitTeacherReview({ ...targetPayload, ...payload });
+            const refreshed = await refreshReviews();
+            if (activeTarget !== target) return;
+            renderReviewBody();
+            if (refreshed) {
+                setReviewStatus(successText);
+            } else {
+                setReviewStatus('Saved, but the review list could not be refreshed. Please reload the page to see the latest.', true);
+            }
+        } catch (error) {
+            if (activeTarget === target) {
+                setReviewStatus(error.message || 'Could not save this review.', true);
+            }
+        } finally {
+            button.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>

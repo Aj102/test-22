@@ -1,0 +1,2304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Student Portfolio</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="teacher.css">
+    <script src="transition.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
+    <script src="safety.js"></script>
+    <link rel="stylesheet" href="theme.css">
+    <script src="theme.js"></script>
+
+    <style>
+        body[hidden] {
+            display: none !important;
+        }
+
+        body.page-admin #whitebg {
+            width: min(1200px, calc(100% - 32px));
+            max-width: 1200px;
+            margin: 18px auto 24px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        html[data-mode="dark"] body.page-admin #whitebg {
+            background: transparent !important;
+            border-color: transparent !important;
+            box-shadow: none !important;
+        }
+
+        .admin-shell {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+            max-width: none;
+            margin: 0;
+        }
+
+        .page-admin .teacher-banner,
+        .admin-panel {
+            box-shadow: var(--shadow-card, 0 6px 18px rgba(15, 23, 42, 0.08));
+        }
+
+        .admin-panel {
+            background: var(--surface, #ffffff);
+            border: 1px solid var(--border, #dbeafe);
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+        .admin-panel h2,
+        .admin-panel h3 {
+            color: var(--ink, #0B2545);
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+        }
+
+        .admin-panel h2 {
+            font-size: 19px;
+            margin-bottom: 6px;
+        }
+
+        .admin-panel h3 {
+            font-size: 16px;
+        }
+
+        .admin-panel p {
+            color: var(--text-soft, #475569);
+            font-size: 13px;
+            line-height: 1.55;
+            margin: 0;
+        }
+
+        .admin-generator {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
+
+        .admin-field {
+            display: flex;
+            flex: 1 1 220px;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .admin-field label {
+            color: var(--text, #0f172a);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .admin-field select,
+        .admin-field input {
+            min-height: 42px;
+            padding: 9px 12px;
+            border: 1px solid var(--border-strong, #94a3b8);
+            border-radius: 9px;
+            background: var(--surface-2, #f8fafc);
+            color: var(--text, #0f172a);
+            font: inherit;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .admin-account-form {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+            margin-top: 18px;
+        }
+
+        .admin-account-form .admin-field {
+            flex: none;
+            min-width: 0;
+        }
+
+        .admin-field-wide {
+            grid-column: 1 / -1;
+        }
+
+        .admin-check {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            color: var(--text-soft, #475569);
+            font-size: 12.5px;
+            line-height: 1.5;
+        }
+
+        .admin-check input {
+            width: 22px;
+            height: 22px;
+            margin: 3px 0 0;
+            accent-color: var(--brand, #1360AB);
+            flex: 0 0 auto;
+        }
+
+        .admin-account-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .admin-credential-input {
+            width: 100%;
+            min-height: 82px;
+            box-sizing: border-box;
+            margin: 12px 0;
+            padding: 11px 12px;
+            border: 1px solid var(--border-strong, #94a3b8);
+            border-radius: 8px;
+            background: var(--surface, #ffffff);
+            color: var(--ink, #0B2545);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.6;
+            resize: none;
+        }
+
+        .admin-primary,
+        .admin-secondary,
+        .admin-revoke {
+            min-height: 42px;
+            border-radius: 9px;
+            padding: 10px 16px;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: filter 0.2s, border-color 0.2s;
+        }
+
+        .admin-primary {
+            border: 1px solid var(--brand, #1360AB);
+            background: var(--brand, #1360AB);
+            color: #ffffff;
+        }
+
+        .admin-secondary {
+            border: 1px solid var(--border-strong, #94a3b8);
+            background: var(--surface-2, #f8fafc);
+            color: var(--text, #0f172a);
+        }
+
+        .admin-revoke {
+            border: 1px solid #dc2626;
+            background: transparent;
+            color: #dc2626;
+        }
+
+        .admin-primary:hover,
+        .admin-secondary:hover,
+        .admin-revoke:hover {
+            filter: brightness(0.95);
+        }
+
+        .admin-primary:disabled,
+        .admin-secondary:disabled,
+        .admin-revoke:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .admin-status {
+            min-height: 20px;
+            margin-top: 12px !important;
+            color: var(--text-soft, #475569) !important;
+        }
+
+        .admin-status.error {
+            color: #dc2626 !important;
+        }
+
+        html[data-mode="dark"] #whitebg .admin-status.error {
+            color: #fca5a5 !important;
+        }
+
+        .admin-generated {
+            margin-top: 16px;
+            padding: 16px;
+            border: 1px solid var(--brand, #1360AB);
+            border-radius: 12px;
+            background: var(--surface-2, #eff6ff);
+        }
+
+        .admin-code-row {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .admin-code-row input {
+            flex: 1;
+            min-width: 0;
+            padding: 11px 12px;
+            border: 1px solid var(--border-strong, #94a3b8);
+            border-radius: 8px;
+            background: var(--surface, #ffffff);
+            color: var(--ink, #0B2545);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .admin-warning {
+            color: var(--text-soft, #475569) !important;
+            font-size: 12px !important;
+        }
+
+        .admin-list-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .admin-list-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .admin-list-actions .admin-revoke:disabled {
+            cursor: default;
+        }
+
+        .admin-list-title p {
+            margin-top: 4px;
+        }
+
+        .admin-stats {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .admin-stat {
+            min-width: 104px;
+            padding: 10px 14px;
+            border: 1px solid var(--border, #dbeafe);
+            border-radius: 10px;
+            background: var(--surface-2, #f8fafc);
+            text-align: center;
+        }
+
+        .admin-stat strong {
+            display: block;
+            color: var(--ink, #0B2545);
+            font-size: 20px;
+        }
+
+        .admin-stat span {
+            color: var(--text-soft, #475569);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* Clickable status tiles filter the code lists */
+        .admin-stat-filter {
+            margin: 0;
+            font-family: inherit;
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+        }
+
+        .admin-stat-filter:focus-visible {
+            outline: 3px solid rgba(19, 96, 171, 0.35);
+            outline-offset: 2px;
+        }
+
+        .admin-filter-note {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+            color: var(--text-soft, #475569);
+            font-size: 12px;
+        }
+
+        .admin-filter-note[hidden] {
+            display: none;
+        }
+
+        .admin-filter-reset {
+            padding: 2px 6px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--brand, #1360AB);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .admin-filter-reset:hover {
+            color: var(--brand-dark, #094694);
+        }
+
+        .admin-filter-reset:focus-visible {
+            outline: 3px solid rgba(19, 96, 171, 0.35);
+            outline-offset: 2px;
+        }
+
+        /* Collapsible code lists keep the dashboard compact */
+        .admin-code-details {
+            margin-top: 14px;
+            border: 1px solid var(--border, #e2e8f0);
+            border-radius: 10px;
+            background: var(--surface-2, #f8fafc);
+        }
+
+        .admin-code-details > summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            list-style: none;
+            cursor: pointer;
+            color: var(--text, #0f172a);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .admin-code-details > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .admin-code-details > summary:focus-visible {
+            outline: 3px solid rgba(19, 96, 171, 0.35);
+            outline-offset: 2px;
+            border-radius: 10px;
+        }
+
+        .admin-codes-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--brand, #1360AB);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .admin-codes-toggle i {
+            transition: transform 0.2s;
+        }
+
+        .admin-code-details .admin-codes-open {
+            display: none;
+        }
+
+        .admin-code-details[open] .admin-codes-open {
+            display: inline;
+        }
+
+        .admin-code-details[open] .admin-codes-closed {
+            display: none;
+        }
+
+        .admin-code-details[open] .admin-codes-toggle i {
+            transform: rotate(180deg);
+        }
+
+        .admin-invite-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 0 14px 14px;
+        }
+
+        .admin-invite-row {
+            display: grid;
+            grid-template-columns: minmax(150px, 1fr) minmax(150px, 1fr) auto;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 11px;
+            border: 1px solid var(--border, #dbeafe);
+            border-radius: 9px;
+            background: var(--surface-2, #f8fafc);
+        }
+
+        .admin-invite-code {
+            color: var(--ink, #0B2545);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+        }
+
+        .admin-invite-meta {
+            color: var(--text-soft, #475569);
+            font-size: 10.5px;
+            line-height: 1.4;
+        }
+
+        .admin-invite-meta strong {
+            color: var(--text, #0f172a);
+        }
+
+        /* Compact rows keep more codes visible */
+        .admin-invite-row .admin-badge {
+            min-height: 22px;
+            padding: 3px 9px;
+            font-size: 10px;
+        }
+
+        .admin-invite-row .admin-revoke {
+            min-height: 30px;
+            padding: 5px 12px;
+            font-size: 12px;
+        }
+
+        .admin-badge {
+            display: inline-flex;
+            align-items: center;
+            min-height: 28px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+
+        .admin-badge.active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .admin-badge.used {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .admin-badge.expired,
+        .admin-badge.revoked {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        html[data-mode="dark"] #whitebg .admin-badge.active {
+            background: rgba(34, 197, 94, 0.18);
+            color: #86efac !important;
+        }
+
+        html[data-mode="dark"] #whitebg .admin-badge.used {
+            background: rgba(59, 130, 246, 0.18);
+            color: #93c5fd !important;
+        }
+
+        html[data-mode="dark"] #whitebg .admin-badge.expired,
+        html[data-mode="dark"] #whitebg .admin-badge.revoked {
+            background: rgba(148, 163, 184, 0.18);
+            color: #cbd5e1 !important;
+        }
+
+        .admin-empty {
+            padding: 24px;
+            border: 1px dashed var(--border-strong, #94a3b8);
+            border-radius: 10px;
+            color: var(--text-soft, #475569);
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .admin-registration-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .admin-registration-copy {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .admin-registration-copy p {
+            margin-top: 6px;
+        }
+
+        .admin-switch {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            flex: 0 0 auto;
+            color: var(--text, #0f172a);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .admin-switch input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .admin-switch-track {
+            position: relative;
+            display: inline-block;
+            width: 54px;
+            height: 30px;
+            border-radius: 999px;
+            background: #94a3b8;
+            transition: background 0.2s;
+        }
+
+        .admin-switch-thumb {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .admin-switch input:checked + .admin-switch-track {
+            background: var(--brand, #1360AB);
+        }
+
+        .admin-switch input:checked + .admin-switch-track .admin-switch-thumb {
+            transform: translateX(24px);
+        }
+
+        .admin-switch input:focus-visible + .admin-switch-track {
+            outline: 3px solid rgba(19, 96, 171, 0.35);
+            outline-offset: 3px;
+        }
+
+        .admin-switch input:disabled + .admin-switch-track {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .admin-registration-state {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+            color: var(--text-soft, #475569);
+            font-size: 12px;
+        }
+
+        .admin-badge.closed {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        html[data-mode="dark"] #whitebg .admin-badge.closed {
+            background: rgba(245, 158, 11, 0.18);
+            color: #fcd34d !important;
+        }
+
+        .admin-invite-uses {
+            color: var(--text, #0f172a);
+            font-weight: 700;
+        }
+
+        /* ---------- Safety filter review list ---------- */
+        .safety-work-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .safety-work-list[hidden] {
+            display: none;
+        }
+
+        .safety-hidden-caret {
+            display: block;
+            margin: 6px auto 0;
+            color: var(--brand, #1360AB);
+            font-size: 9px;
+            transition: transform 0.2s ease;
+        }
+
+        .admin-stat-filter[aria-expanded="true"] .safety-hidden-caret {
+            transform: rotate(180deg);
+        }
+
+        .page-admin .admin-stat-filter:disabled {
+            opacity: 0.6;
+            cursor: default;
+        }
+
+        .page-admin .admin-stat-filter:disabled:hover {
+            transform: none;
+            border-color: color-mix(in srgb, var(--brand) 18%, var(--border));
+        }
+
+        .safety-work-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px;
+            border: 1px solid var(--border, #e2e8f0);
+            border-radius: 10px;
+            background: var(--surface-2, #f8fafc);
+        }
+
+        .safety-work-thumb {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 74px;
+            height: 58px;
+            flex: 0 0 auto;
+            border: 1px solid var(--border, #e2e8f0);
+            border-radius: 8px;
+            background: var(--surface, #ffffff);
+            color: var(--text-soft, #475569);
+            font-size: 20px;
+            object-fit: cover;
+        }
+
+        .safety-work-body {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .safety-work-title {
+            color: var(--text, #0f172a);
+            font-size: 14px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        .safety-work-meta {
+            color: var(--text-soft, #475569);
+            font-size: 12px;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+
+        .safety-work-actions {
+            display: flex;
+            flex: 0 0 auto;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        html[data-mode="dark"] .safety-work-item {
+            background: var(--surface-2, #1e293b);
+        }
+
+        @media (max-width: 640px) {
+            .admin-panel {
+                padding: 16px;
+            }
+
+            .admin-registration-head {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .admin-generator,
+            .admin-code-row {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .admin-account-form {
+                grid-template-columns: 1fr;
+            }
+
+            .admin-field-wide {
+                grid-column: auto;
+            }
+
+            .admin-invite-row {
+                grid-template-columns: 1fr;
+            }
+
+            .admin-revoke {
+                    width: 100%;
+                }
+            }
+
+        /* ---------- Admin account chip ---------- */
+        #adminName.admin-account-chip {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            flex: 0 0 auto;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 18px 9px 10px;
+            border: 1px solid color-mix(in srgb, var(--brand) 55%, transparent);
+            border-radius: 999px;
+            background-image: linear-gradient(120deg,
+                var(--brand-dark) 0%,
+                var(--brand) 30%,
+                var(--brand-light) 50%,
+                var(--brand) 70%,
+                var(--brand-dark) 100%);
+            background-size: 280% 100%;
+            background-position: 0% 50%;
+            color: #ffffff;
+            font-family: 'Poppins', sans-serif;
+            font-size: 12.5px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            line-height: 1.2;
+            white-space: nowrap;
+            box-shadow: 0 10px 22px color-mix(in srgb, var(--brand) 30%, transparent),
+                inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            animation: adminChipSweep 8s ease-in-out infinite;
+            transition: box-shadow 0.25s ease, transform 0.25s ease;
+        }
+
+        #adminName.admin-account-chip:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px color-mix(in srgb, var(--brand) 38%, transparent),
+                inset 0 1px 0 rgba(255, 255, 255, 0.36);
+        }
+
+        #adminName.admin-account-chip > i {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            font-size: 11px;
+            animation: adminChipPulse 2.6s ease-in-out infinite;
+        }
+
+        #adminNameText {
+            display: inline-block;
+            background-image: linear-gradient(100deg,
+                #ffffff 0%,
+                #ffffff 34%,
+                rgba(255, 255, 255, 0.55) 47%,
+                #ffffff 60%,
+                #ffffff 100%);
+            background-size: 240% 100%;
+            background-position: 0% 50%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: adminChipText 4.6s linear infinite;
+        }
+
+        @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+            #adminNameText {
+                -webkit-text-fill-color: currentColor;
+            }
+        }
+
+        #adminName.admin-account-chip::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: linear-gradient(105deg,
+                transparent 35%,
+                rgba(255, 255, 255, 0.32) 50%,
+                transparent 65%);
+            transform: translateX(-120%);
+            pointer-events: none;
+            animation: adminChipSheen 5.5s ease-in-out infinite;
+        }
+
+        @keyframes adminChipSweep {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        @keyframes adminChipText {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+
+        @keyframes adminChipPulse {
+            0%, 100% {
+                box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26), 0 0 0 0 rgba(255, 255, 255, 0.3);
+            }
+            50% {
+                box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.42), 0 0 0 5px rgba(255, 255, 255, 0);
+            }
+        }
+
+        @keyframes adminChipSheen {
+            0%, 62% { transform: translateX(-120%); }
+            82%, 100% { transform: translateX(120%); }
+        }
+
+        /* ---------- Dashboard polish ---------- */
+        .page-admin .teacher-banner {
+            position: relative;
+            overflow: hidden;
+            padding: 22px 24px;
+            border: 1px solid color-mix(in srgb, var(--brand) 20%, var(--border));
+            border-radius: 18px;
+            background-image:
+                radial-gradient(115% 180% at 100% 0%, color-mix(in srgb, var(--brand) 14%, transparent) 0%, transparent 58%),
+                linear-gradient(135deg, var(--surface) 0%, var(--tint) 58%, color-mix(in srgb, var(--brand) 14%, var(--surface)) 100%);
+            box-shadow: var(--shadow-card, 0 6px 18px rgba(15, 23, 42, 0.08));
+        }
+
+        .page-admin .teacher-banner::before {
+            content: "";
+            position: absolute;
+            top: -70px;
+            right: -40px;
+            width: 240px;
+            height: 240px;
+            border: 30px solid color-mix(in srgb, var(--brand) 8%, transparent);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .page-admin .teacher-banner-text {
+            position: relative;
+            z-index: 1;
+        }
+
+        .page-admin .teacher-banner-text p {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 10px;
+            padding: 6px 13px;
+            border: 1px solid color-mix(in srgb, var(--brand) 24%, transparent);
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--brand) 10%, transparent);
+            color: var(--brand-dark);
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+        }
+
+        .page-admin .teacher-banner-text h2 {
+            margin-bottom: 6px;
+            font-size: 22px;
+            letter-spacing: -0.01em;
+        }
+
+        .page-admin .teacher-banner-text span {
+            display: block;
+            max-width: 62ch;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .page-admin .admin-panel {
+            position: relative;
+            padding: 22px 22px 20px;
+            border-radius: 16px;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+        }
+
+        .page-admin .admin-panel::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 22px;
+            right: 22px;
+            height: 3px;
+            border-radius: 0 0 3px 3px;
+            background: linear-gradient(90deg, var(--brand-dark), var(--brand-light) 55%, transparent);
+            opacity: 0.75;
+            pointer-events: none;
+        }
+
+        .page-admin .admin-panel:hover {
+            border-color: color-mix(in srgb, var(--brand) 32%, var(--border));
+            box-shadow: 0 16px 32px color-mix(in srgb, var(--brand) 12%, transparent);
+            transform: translateY(-1px);
+        }
+
+        .page-admin .admin-panel h2 {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .page-admin .admin-panel h2::before {
+            content: "";
+            flex: 0 0 auto;
+            width: 4px;
+            height: 17px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, var(--brand-light), var(--brand));
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 10%, transparent);
+        }
+
+        .page-admin .admin-stat {
+            border-color: color-mix(in srgb, var(--brand) 18%, var(--border));
+            border-radius: 12px;
+            background-image: linear-gradient(150deg, var(--surface) 0%, color-mix(in srgb, var(--brand) 9%, var(--surface-2)) 100%);
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .page-admin .admin-stat:hover {
+            transform: translateY(-2px);
+            border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+            box-shadow: var(--shadow-card, 0 6px 18px rgba(15, 23, 42, 0.08));
+        }
+
+        .page-admin .admin-stat strong {
+            font-family: 'Poppins', sans-serif;
+            font-size: 24px;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+            color: var(--brand);
+        }
+
+        .page-admin .admin-stat span {
+            display: block;
+            margin-top: 3px;
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .page-admin .admin-primary {
+            border-color: transparent;
+            background-image: linear-gradient(120deg, var(--brand-dark) 0%, var(--brand) 55%, var(--brand-light) 130%);
+            box-shadow: 0 8px 18px color-mix(in srgb, var(--brand) 26%, transparent);
+            transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .page-admin .admin-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            filter: brightness(1.06);
+            box-shadow: 0 12px 24px color-mix(in srgb, var(--brand) 34%, transparent);
+        }
+
+        .page-admin .admin-secondary:hover:not(:disabled) {
+            background: var(--tint);
+            border-color: var(--brand);
+            transform: translateY(-1px);
+        }
+
+        .page-admin .admin-revoke:hover:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        .page-admin .admin-secondary,
+        .page-admin .admin-revoke {
+            transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
+        }
+
+        .page-admin .admin-primary:focus-visible,
+        .page-admin .admin-secondary:focus-visible,
+        .page-admin .admin-revoke:focus-visible {
+            outline: 3px solid color-mix(in srgb, var(--brand) 35%, transparent);
+            outline-offset: 2px;
+        }
+
+        .page-admin .admin-field select:focus,
+        .page-admin .admin-field input:focus,
+        .page-admin .admin-code-row input:focus,
+        .page-admin .admin-credential-input:focus {
+            outline: none;
+            border-color: var(--brand);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent);
+        }
+
+        .page-admin .admin-field select:hover,
+        .page-admin .admin-field input:hover,
+        .page-admin .admin-code-row input:hover,
+        .page-admin .admin-credential-input:hover {
+            border-color: color-mix(in srgb, var(--brand) 45%, var(--border-strong));
+        }
+
+        .page-admin .admin-stat-filter[aria-pressed="true"] {
+            border-color: var(--brand);
+            background-image: linear-gradient(150deg, color-mix(in srgb, var(--brand) 12%, var(--surface)) 0%, color-mix(in srgb, var(--brand) 22%, var(--surface-2)) 100%);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent);
+        }
+
+        .page-admin .admin-stat-filter[aria-pressed="true"] span {
+            color: var(--brand);
+        }
+
+        .page-admin .admin-code-details {
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+
+        .page-admin .admin-code-details:hover {
+            border-color: color-mix(in srgb, var(--brand) 35%, var(--border));
+        }
+
+        .page-admin .admin-code-details[open] {
+            background: color-mix(in srgb, var(--brand) 4%, var(--surface-2));
+            border-color: color-mix(in srgb, var(--brand) 28%, var(--border));
+        }
+
+        .page-admin .admin-switch input:checked + .admin-switch-track {
+            background-image: linear-gradient(120deg, var(--brand), var(--brand-light));
+            box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 14%, transparent);
+        }
+
+        .page-admin .admin-badge::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            margin-right: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        html[data-mode="dark"] body.page-admin .teacher-banner {
+            background-image:
+                radial-gradient(120% 180% at 100% 0%, color-mix(in srgb, var(--brand-light) 16%, transparent) 0%, transparent 60%),
+                linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 58%, color-mix(in srgb, var(--brand) 26%, var(--surface-2)) 100%) !important;
+            border-color: color-mix(in srgb, var(--brand) 38%, var(--border)) !important;
+        }
+
+        html[data-mode="dark"] body.page-admin .teacher-banner-text p {
+            color: color-mix(in srgb, var(--brand-light) 55%, #ffffff) !important;
+            border-color: color-mix(in srgb, var(--brand-light) 32%, transparent);
+            background: color-mix(in srgb, var(--brand) 26%, transparent);
+        }
+
+        html[data-mode="dark"] body.page-admin .admin-panel {
+            background: var(--surface);
+            border-color: var(--border);
+        }
+
+        html[data-mode="dark"] body.page-admin .admin-panel:hover {
+            border-color: color-mix(in srgb, var(--brand-light) 42%, var(--border));
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.35);
+        }
+
+        html[data-mode="dark"] body.page-admin .admin-stat {
+            background-image: linear-gradient(150deg, var(--surface-2) 0%, color-mix(in srgb, var(--brand) 24%, var(--surface-2)) 100%);
+            border-color: color-mix(in srgb, var(--brand) 35%, var(--border));
+        }
+
+        html[data-mode="dark"] body.page-admin .admin-stat strong {
+            color: color-mix(in srgb, var(--brand-light) 70%, #ffffff) !important;
+        }
+
+        html[data-mode="dark"] body.page-admin .admin-stat-filter[aria-pressed="true"] {
+            background-image: linear-gradient(150deg, color-mix(in srgb, var(--brand) 30%, var(--surface-2)) 0%, color-mix(in srgb, var(--brand) 46%, var(--surface-2)) 100%);
+            border-color: color-mix(in srgb, var(--brand-light) 55%, var(--border));
+        }
+
+        html[data-mode="dark"] body.page-admin .admin-code-details[open] {
+            background: color-mix(in srgb, var(--brand) 14%, var(--surface-2));
+        }
+
+        html[data-mode="dark"] body.page-admin .admin-secondary {
+            background-image: linear-gradient(120deg, var(--surface-2), color-mix(in srgb, var(--brand) 16%, var(--surface-2)));
+        }
+
+        @media (max-width: 640px) {
+            .page-admin .teacher-banner {
+                padding: 16px;
+            }
+
+            .page-admin .teacher-banner-text h2 {
+                font-size: 18px;
+            }
+
+            .page-admin .admin-panel::before {
+                left: 16px;
+                right: 16px;
+            }
+
+            #adminName.admin-account-chip {
+                width: 100%;
+                justify-content: center;
+                padding-left: 18px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #adminName.admin-account-chip,
+            #adminName.admin-account-chip::after,
+            #adminName.admin-account-chip > i,
+            #adminNameText {
+                animation: none !important;
+            }
+
+            .page-admin .admin-panel,
+            .page-admin .admin-stat,
+            .page-admin .admin-primary,
+            .page-admin .admin-secondary,
+            .page-admin .admin-revoke {
+                transition: none;
+            }
+
+            .page-admin .admin-panel:hover,
+            .page-admin .admin-stat:hover {
+                transform: none;
+            }
+        }
+        </style>
+    <link rel="stylesheet" href="responsive.css">
+    <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body class="page-admin page-teacher" hidden>
+
+<header id="header">
+    <div id="title">
+        <div id="title1">
+            <img src="cfsi logo.png" id="logo" alt="CFSI logo">
+            <div id="title-text-group">
+                <h1>CHILDREN OF FATIMA SCHOOL, INC.</h1>
+                <p>Admin Dashboard</p>
+            </div>
+        </div>
+        <div id="hp">
+            <a id="home" href="index.html"><i class="fa-solid fa-house"></i> Home</a>
+        </div>
+    </div>
+
+</header>
+
+<main id="whitebg">
+    <div class="admin-shell">
+        <section class="teacher-banner">
+            <div class="teacher-banner-text">
+                <p><i class="fa-solid fa-user-shield"></i> STAFF ACCESS</p>
+                <h2>Access &amp; Registration</h2>
+                <span>Control student sign-up, issue student invite or class codes, and manage verified teacher access.</span>
+            </div>
+            <div class="teacher-user admin-account-chip" id="adminName">
+                <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+                <span id="adminNameText">Admin</span>
+            </div>
+        </section>
+
+        <section class="admin-panel" aria-labelledby="studentRegistrationTitle">
+            <div class="admin-registration-head">
+                <div class="admin-registration-copy">
+                    <h2 id="studentRegistrationTitle">Student Registration</h2>
+                    <p>Open allows normal student sign-up. Closed requires a valid Student Invite / Class Code. Parent and teacher sign-up are not affected.</p>
+                </div>
+                <label class="admin-switch" for="studentRegistrationToggle">
+                    <span id="studentRegistrationToggleLabel">Open</span>
+                    <input id="studentRegistrationToggle" type="checkbox" role="switch" checked disabled>
+                    <span class="admin-switch-track" aria-hidden="true"><span class="admin-switch-thumb"></span></span>
+                </label>
+            </div>
+            <div class="admin-registration-state">
+                <span class="admin-badge active" id="studentRegistrationBadge">Open</span>
+                <span id="studentRegistrationUpdated"></span>
+            </div>
+            <p class="admin-status" id="studentRegistrationStatus" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="admin-panel" aria-labelledby="studentCodeTitle">
+            <h2 id="studentCodeTitle">Generate Student Invite / Class Code</h2>
+            <p>Use one code per student, or create a limited-use class code. Optional class restrictions prevent a shared code from being used outside its grade, strand, or section.</p>
+
+            <div class="admin-generator">
+                <div class="admin-field">
+                    <label for="studentInviteValidity">Code validity</label>
+                    <select id="studentInviteValidity">
+                        <option value="24">24 hours</option>
+                        <option value="168" selected>7 days</option>
+                        <option value="720">30 days</option>
+                        <option value="2160">90 days</option>
+                    </select>
+                </div>
+                <div class="admin-field">
+                    <label for="studentInviteMaxUses">Maximum uses</label>
+                    <select id="studentInviteMaxUses">
+                        <option value="1" selected>1 student</option>
+                        <option value="5">5 students</option>
+                        <option value="10">10 students</option>
+                        <option value="25">25 students</option>
+                        <option value="50">50 students</option>
+                        <option value="100">100 students</option>
+                        <option value="200">200 students</option>
+                    </select>
+                </div>
+                <div class="admin-field">
+                    <label for="studentInviteGrade">Grade restriction</label>
+                    <select id="studentInviteGrade">
+                        <option value="">Any grade</option>
+                        <option value="11">Grade 11</option>
+                        <option value="12">Grade 12</option>
+                    </select>
+                </div>
+                <div class="admin-field">
+                    <label for="studentInviteStrand">Strand restriction</label>
+                    <select id="studentInviteStrand">
+                        <option value="">Any strand</option>
+                        <option value="ICT">ICT</option>
+                        <option value="HUMSS">HUMSS</option>
+                        <option value="ABM">ABM</option>
+                    </select>
+                </div>
+                <div class="admin-field">
+                    <label for="studentInviteSection">Section restriction</label>
+                    <input id="studentInviteSection" type="text" maxlength="80" placeholder="Optional, e.g. Lincoln">
+                </div>
+                <button type="button" class="admin-primary" id="generateStudentInviteBtn">
+                    <i class="fa-solid fa-key"></i> Generate Student Code
+                </button>
+            </div>
+
+            <p class="admin-status" id="studentGeneratorStatus" role="status" aria-live="polite"></p>
+
+            <div class="admin-generated" id="generatedStudentInviteCard" hidden>
+                <h3>New Student Invite / Class Code</h3>
+                <div class="admin-code-row">
+                    <input id="generatedStudentInviteCode" type="text" readonly aria-label="Generated Student Invite / Class Code">
+                    <button type="button" class="admin-secondary" id="copyStudentInviteBtn">Copy Code</button>
+                </div>
+                <p class="admin-warning">This full code is shown only once. Copy it now and share it privately with the student or class.</p>
+                <p class="admin-warning">Expires: <strong id="generatedStudentInviteExpiry"></strong> &middot; Uses: <strong id="generatedStudentInviteUses"></strong></p>
+                <p class="admin-warning">Class: <strong id="generatedStudentInviteClass"></strong></p>
+            </div>
+        </section>
+
+        <section class="admin-panel" aria-labelledby="studentInviteListTitle">
+            <div class="admin-list-head">
+                <div class="admin-list-title">
+                    <h2 id="studentInviteListTitle">Recent Student Codes</h2>
+                    <p>Full codes are never stored or shown again.</p>
+                </div>
+                <div class="admin-stats" role="group" aria-label="Filter student codes">
+                    <button type="button" class="admin-stat admin-stat-filter" id="studentFilterActive" aria-pressed="false" title="Show active student codes">
+                        <strong id="activeStudentInviteCount">0</strong><span>Active</span>
+                    </button>
+                    <button type="button" class="admin-stat admin-stat-filter" id="studentFilterUsed" aria-pressed="false" title="Show exhausted student codes">
+                        <strong id="usedStudentInviteCount">0</strong><span>Exhausted</span>
+                    </button>
+                    <button type="button" class="admin-stat admin-stat-filter" id="studentFilterExpired" aria-pressed="false" title="Show expired student codes">
+                        <strong id="expiredStudentInviteCount">0</strong><span>Expired</span>
+                    </button>
+                </div>
+                <button type="button" class="admin-secondary" id="refreshStudentInvitesBtn">Refresh</button>
+            </div>
+
+            <p class="admin-status" id="studentInviteListStatus" role="status" aria-live="polite"></p>
+            <div class="admin-filter-note" id="studentInviteFilterNote" hidden>
+                <span id="studentInviteFilterLabel" aria-live="polite"></span>
+                <button type="button" class="admin-filter-reset" id="studentInviteFilterReset">Show all</button>
+            </div>
+            <details class="admin-code-details" id="studentCodeDetails">
+                <summary>
+                    <span><i class="fa-solid fa-list-ul"></i> Recent student codes</span>
+                    <span class="admin-codes-toggle">
+                        <span class="admin-codes-closed">Show</span>
+                        <span class="admin-codes-open">Hide</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </span>
+                </summary>
+                <div class="admin-invite-list" id="studentInviteList"></div>
+            </details>
+        </section>
+
+        <section class="admin-panel" aria-labelledby="createTeacherTitle">
+            <h2 id="createTeacherTitle">Create Teacher Account</h2>
+            <p>For a verified teacher who cannot open an email inbox. This creates a confirmed account without sending an email; hand the login details to the teacher directly.</p>
+
+            <form class="admin-account-form" id="createTeacherForm">
+                <div class="admin-field">
+                    <label for="teacherFname">First Name</label>
+                    <input id="teacherFname" type="text" autocomplete="off" maxlength="80" required>
+                </div>
+                <div class="admin-field">
+                    <label for="teacherMname">Middle Name</label>
+                    <input id="teacherMname" type="text" autocomplete="off" maxlength="80" placeholder="Optional">
+                </div>
+                <div class="admin-field">
+                    <label for="teacherLname">Last Name</label>
+                    <input id="teacherLname" type="text" autocomplete="off" maxlength="80" required>
+                </div>
+                <div class="admin-field">
+                    <label for="teacherEmail">Website Email</label>
+                    <input id="teacherEmail" type="email" autocomplete="off" maxlength="254" placeholder="mr.santos@your-portal.local" required>
+                </div>
+                <div class="admin-field">
+                    <label for="teacherBdate">Date of Birth</label>
+                    <input id="teacherBdate" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY" title="Type the date as MM/DD/YYYY, e.g. 05/01/1985" autocomplete="bday">
+                </div>
+                <div class="admin-field">
+                    <label for="teacherGender">Gender</label>
+                    <select id="teacherGender">
+                        <option value="">Not set</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Others">Others</option>
+                    </select>
+                </div>
+                <label class="admin-check admin-field-wide" for="teacherIdentityConfirmed">
+                    <input id="teacherIdentityConfirmed" type="checkbox" required>
+                    <span>I verified this teacher's identity and will give them the temporary login details privately.</span>
+                </label>
+                <div class="admin-account-actions admin-field-wide">
+                    <button type="submit" class="admin-primary" id="createTeacherBtn">
+                        <i class="fa-solid fa-user-plus"></i> Create Teacher Account
+                    </button>
+                </div>
+            </form>
+
+            <p class="admin-status" id="createTeacherStatus" role="status" aria-live="polite"></p>
+
+            <div class="admin-generated" id="createdTeacherCard" hidden>
+                <h3>Teacher Account Created</h3>
+                <p class="admin-warning">These login details are shown only once. The teacher must change the temporary password after logging in.</p>
+                <textarea class="admin-credential-input" id="createdTeacherLogin" readonly aria-label="Teacher website email and temporary password"></textarea>
+                <button type="button" class="admin-secondary" id="copyTeacherLoginBtn">Copy Login Details</button>
+            </div>
+        </section>
+
+        <section class="admin-panel" aria-labelledby="generateTitle">
+            <h2 id="generateTitle">Generate Teacher Invite Code</h2>
+            <p>Send the code privately. It can create only one teacher account and cannot be used again.</p>
+
+            <div class="admin-generator">
+                <div class="admin-field">
+                    <label for="inviteValidity">Code validity</label>
+                    <select id="inviteValidity">
+                        <option value="24">24 hours</option>
+                        <option value="168" selected>7 days</option>
+                        <option value="720">30 days</option>
+                    </select>
+                </div>
+                <button type="button" class="admin-primary" id="generateInviteBtn">
+                    <i class="fa-solid fa-key"></i> Generate Code
+                </button>
+            </div>
+
+            <p class="admin-status" id="generatorStatus" role="status" aria-live="polite"></p>
+
+            <div class="admin-generated" id="generatedInviteCard" hidden>
+                <h3>New Teacher Invite Code</h3>
+                <div class="admin-code-row">
+                    <input id="generatedInviteCode" type="text" readonly aria-label="Generated Teacher Invite Code">
+                    <button type="button" class="admin-secondary" id="copyInviteBtn">Copy Code</button>
+                </div>
+                <p class="admin-warning">This code is shown only once. Copy it now and share it privately with the teacher.</p>
+                <p class="admin-warning">Expires: <strong id="generatedInviteExpiry"></strong></p>
+            </div>
+        </section>
+
+        <section class="admin-panel" aria-labelledby="inviteListTitle">
+            <div class="admin-list-head">
+                <div class="admin-list-title">
+                    <h2 id="inviteListTitle">Recent Invite Codes</h2>
+                    <p>Full codes are never stored or shown again.</p>
+                </div>
+                <div class="admin-stats" role="group" aria-label="Filter teacher invite codes">
+                    <button type="button" class="admin-stat admin-stat-filter" id="teacherFilterActive" aria-pressed="false" title="Show active teacher invite codes">
+                        <strong id="activeInviteCount">0</strong><span>Active</span>
+                    </button>
+                    <button type="button" class="admin-stat admin-stat-filter" id="teacherFilterUsed" aria-pressed="false" title="Show used teacher invite codes">
+                        <strong id="usedInviteCount">0</strong><span>Used</span>
+                    </button>
+                    <button type="button" class="admin-stat admin-stat-filter" id="teacherFilterExpired" aria-pressed="false" title="Show expired teacher invite codes">
+                        <strong id="expiredInviteCount">0</strong><span>Expired</span>
+                    </button>
+                </div>
+                <button type="button" class="admin-secondary" id="refreshInvitesBtn">Refresh</button>
+            </div>
+
+            <p class="admin-status" id="inviteListStatus" role="status" aria-live="polite"></p>
+            <div class="admin-filter-note" id="inviteFilterNote" hidden>
+                <span id="inviteFilterLabel" aria-live="polite"></span>
+                <button type="button" class="admin-filter-reset" id="inviteFilterReset">Show all</button>
+            </div>
+            <details class="admin-code-details" id="inviteCodeDetails">
+                <summary>
+                    <span><i class="fa-solid fa-list-ul"></i> Recent teacher invite codes</span>
+                    <span class="admin-codes-toggle">
+                        <span class="admin-codes-closed">Show</span>
+                        <span class="admin-codes-open">Hide</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </span>
+                </summary>
+                <div class="admin-invite-list" id="inviteList"></div>
+            </details>
+        </section>
+
+        <section class="admin-panel" aria-labelledby="safetyHiddenTitle">
+            <div class="admin-list-head">
+                <div class="admin-list-title">
+                    <h2 id="safetyHiddenTitle">Works Hidden by Safety Filter</h2>
+                    <p>Public works whose title, caption, description, or group title fails the English and Filipino troll/joke filter. The landing page, Community showcase, and shared links already hide them, so deleting is optional cleanup for the student's My Projects. The same checks are used by the Community showcase.</p>
+                </div>
+                <div class="admin-stats" role="group" aria-label="Works hidden by the safety filter">
+                    <button type="button" class="admin-stat admin-stat-filter" id="safetyHiddenToggle" aria-pressed="false" aria-expanded="false" aria-controls="safetyWorkList" title="Show works hidden by the safety filter">
+                        <strong id="safetyHiddenCount">0</strong><span>Hidden</span>
+                        <i class="fa-solid fa-chevron-down safety-hidden-caret" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="admin-list-actions">
+                    <button type="button" class="admin-revoke" id="cleanupHiddenBtn" disabled title="No works are hidden by the safety filter">
+                        <i class="fa-solid fa-trash-can"></i> Clean Up Hidden
+                    </button>
+                    <button type="button" class="admin-secondary" id="refreshSafetyBtn">Refresh</button>
+                </div>
+            </div>
+
+            <p class="admin-status" id="safetyStatus" role="status" aria-live="polite"></p>
+            <div class="safety-work-list" id="safetyWorkList" hidden></div>
+        </section>
+    </div>
+</main>
+
+<footer class="teacher-footer">Children of Fatima School, Inc. &middot; Admin Dashboard</footer>
+
+<script>
+    const generateButton = document.getElementById("generateInviteBtn");
+    const validitySelect = document.getElementById("inviteValidity");
+    const generatorStatus = document.getElementById("generatorStatus");
+    const generatedCard = document.getElementById("generatedInviteCard");
+    const generatedCode = document.getElementById("generatedInviteCode");
+    const generatedExpiry = document.getElementById("generatedInviteExpiry");
+    const copyButton = document.getElementById("copyInviteBtn");
+    const createTeacherForm = document.getElementById("createTeacherForm");
+    const createTeacherButton = document.getElementById("createTeacherBtn");
+    const createTeacherStatus = document.getElementById("createTeacherStatus");
+    const createdTeacherCard = document.getElementById("createdTeacherCard");
+    const createdTeacherLogin = document.getElementById("createdTeacherLogin");
+    const copyTeacherLoginButton = document.getElementById("copyTeacherLoginBtn");
+    const refreshButton = document.getElementById("refreshInvitesBtn");
+    const listStatus = document.getElementById("inviteListStatus");
+    const inviteList = document.getElementById("inviteList");
+    const teacherFilterActiveButton = document.getElementById("teacherFilterActive");
+    const teacherFilterUsedButton = document.getElementById("teacherFilterUsed");
+    const teacherFilterExpiredButton = document.getElementById("teacherFilterExpired");
+    const inviteFilterNote = document.getElementById("inviteFilterNote");
+    const inviteFilterLabel = document.getElementById("inviteFilterLabel");
+    const inviteFilterReset = document.getElementById("inviteFilterReset");
+    let inviteRows = [];
+    const studentRegistrationToggle = document.getElementById("studentRegistrationToggle");
+    const studentRegistrationToggleLabel = document.getElementById("studentRegistrationToggleLabel");
+    const studentRegistrationBadge = document.getElementById("studentRegistrationBadge");
+    const studentRegistrationUpdated = document.getElementById("studentRegistrationUpdated");
+    const studentRegistrationStatus = document.getElementById("studentRegistrationStatus");
+    const studentGeneratorStatus = document.getElementById("studentGeneratorStatus");
+    const generateStudentInviteButton = document.getElementById("generateStudentInviteBtn");
+    const generatedStudentInviteCard = document.getElementById("generatedStudentInviteCard");
+    const generatedStudentInviteCode = document.getElementById("generatedStudentInviteCode");
+    const generatedStudentInviteExpiry = document.getElementById("generatedStudentInviteExpiry");
+    const generatedStudentInviteUses = document.getElementById("generatedStudentInviteUses");
+    const generatedStudentInviteClass = document.getElementById("generatedStudentInviteClass");
+    const copyStudentInviteButton = document.getElementById("copyStudentInviteBtn");
+    const refreshStudentInvitesButton = document.getElementById("refreshStudentInvitesBtn");
+    const studentInviteListStatus = document.getElementById("studentInviteListStatus");
+    const studentInviteList = document.getElementById("studentInviteList");
+    const studentFilterActiveButton = document.getElementById("studentFilterActive");
+    const studentFilterUsedButton = document.getElementById("studentFilterUsed");
+    const studentFilterExpiredButton = document.getElementById("studentFilterExpired");
+    const studentInviteFilterNote = document.getElementById("studentInviteFilterNote");
+    const studentInviteFilterLabel = document.getElementById("studentInviteFilterLabel");
+    const studentInviteFilterReset = document.getElementById("studentInviteFilterReset");
+    let studentInviteRows = [];
+    const ADMIN_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const teacherBdateInput = document.getElementById("teacherBdate");
+    const safetyWorkList = document.getElementById("safetyWorkList");
+    const safetyHiddenCount = document.getElementById("safetyHiddenCount");
+    const safetyHiddenToggle = document.getElementById("safetyHiddenToggle");
+    const cleanupHiddenButton = document.getElementById("cleanupHiddenBtn");
+    const safetyStatus = document.getElementById("safetyStatus");
+    const refreshSafetyButton = document.getElementById("refreshSafetyBtn");
+    let safetyRows = [];
+    let safetyListOpen = false;
+
+    /* Date of birth is typed as MM/DD/YYYY and sent to the server as YYYY-MM-DD */
+    function typedToIsoDate(value) {
+        const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (!match) return null;
+
+        const [, mm, dd, yyyy] = match;
+        const date = new Date(`${yyyy}-${mm}-${dd}T00:00:00`);
+
+        if (Number.isNaN(date.getTime())) return null;
+        if (date.getMonth() + 1 !== Number(mm) || date.getDate() !== Number(dd)) return null;
+        if (date > new Date()) return null;
+        if (Number(yyyy) < 1900) return null;
+
+        return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function validateTeacherBirthDate() {
+        const value = teacherBdateInput.value.trim();
+        if (!value) {
+            teacherBdateInput.setCustomValidity("");
+            return "";
+        }
+
+        const isoDate = typedToIsoDate(value);
+        teacherBdateInput.setCustomValidity(
+            isoDate ? "" : "Enter a real date of birth in MM/DD/YYYY format that is not in the future."
+        );
+        return isoDate || "";
+    }
+
+    teacherBdateInput.addEventListener("input", () => {
+        const digits = teacherBdateInput.value.replace(/\D/g, "").slice(0, 8);
+        let formatted = digits;
+
+        if (digits.length > 4) formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+        else if (digits.length > 2) formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+
+        teacherBdateInput.value = formatted;
+        teacherBdateInput.setCustomValidity(
+            formatted.length === 10 && !typedToIsoDate(formatted)
+                ? "Enter a real date of birth in MM/DD/YYYY format that is not in the future."
+                : ""
+        );
+    });
+
+    teacherBdateInput.addEventListener("blur", () => {
+        validateTeacherBirthDate();
+    });
+
+    function formatDate(value) {
+        if (!value) return "—";
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+    }
+
+    function showStatus(element, message, isError = false) {
+        element.textContent = message;
+        element.classList.toggle("error", isError);
+    }
+
+    function renderStudentRegistration(status) {
+        const open = status.open !== false;
+        studentRegistrationToggle.checked = open;
+        studentRegistrationToggleLabel.textContent = open ? "Open" : "Closed";
+        studentRegistrationBadge.textContent = open ? "Open" : "Closed · Invite Only";
+        studentRegistrationBadge.className = `admin-badge ${open ? "active" : "closed"}`;
+        studentRegistrationUpdated.textContent = status.updated_at
+            ? `Last changed ${formatDate(status.updated_at)}`
+            : "";
+    }
+
+    async function loadStudentRegistration() {
+        studentRegistrationToggle.disabled = true;
+        showStatus(studentRegistrationStatus, "Loading student registration setting...");
+
+        try {
+            const status = await getStudentRegistrationStatus();
+            renderStudentRegistration(status);
+            showStatus(studentRegistrationStatus, "");
+        } catch (error) {
+            showStatus(studentRegistrationStatus, error.message || "Could not load student registration.", true);
+        } finally {
+            studentRegistrationToggle.disabled = false;
+        }
+    }
+
+    async function changeStudentRegistration() {
+        const open = studentRegistrationToggle.checked;
+        studentRegistrationToggle.disabled = true;
+        showStatus(studentRegistrationStatus, open ? "Opening student registration..." : "Closing student registration...");
+
+        try {
+            const status = await setStudentRegistrationOpen(open);
+            renderStudentRegistration(status);
+            showStatus(
+                studentRegistrationStatus,
+                open
+                    ? "Student registration is open. New students can sign up without a code."
+                    : "Student registration is closed. New students now need a valid Student Invite / Class Code."
+            );
+        } catch (error) {
+            studentRegistrationToggle.checked = !open;
+            showStatus(studentRegistrationStatus, error.message || "Could not update student registration.", true);
+        } finally {
+            studentRegistrationToggle.disabled = false;
+        }
+    }
+
+    function studentClassLabel(invite) {
+        const parts = [];
+        if (invite.grade) parts.push(`Grade ${invite.grade}`);
+        if (invite.strand) parts.push(invite.strand);
+        if (invite.section) parts.push(invite.section);
+        return parts.length ? parts.join(" • ") : "Any class";
+    }
+
+    /* One status filter per code list: clicking the pressed tile again,
+       or Show all, returns to the full list. */
+    function createCodeFilter({ buttons, note, label, reset, names, subject, render, details }) {
+        let status = "all";
+
+        function sync() {
+            Object.entries(buttons).forEach(([value, button]) => {
+                button.setAttribute("aria-pressed", String(value === status));
+            });
+            note.hidden = status === "all";
+            if (status !== "all") label.textContent = `Showing ${names[status]} ${subject} only.`;
+        }
+
+        function setStatus(next) {
+            status = next;
+            if (details && next !== "all") details.open = true;
+            sync();
+            render();
+        }
+
+        Object.entries(buttons).forEach(([value, button]) => {
+            button.addEventListener("click", () => setStatus(status === value ? "all" : value));
+        });
+        reset.addEventListener("click", () => setStatus("all"));
+
+        return { get status() { return status; } };
+    }
+
+    function renderStudentInvites(invites) {
+        studentInviteList.replaceChildren();
+
+        const filter = studentCodeFilter.status;
+        const visible = filter === "all"
+            ? invites
+            : invites.filter(invite => invite.invite_status === filter);
+
+        if (!visible.length) {
+            const empty = document.createElement("div");
+            empty.className = "admin-empty";
+            const filteredLabel = filter === "used" ? "exhausted" : filter;
+            empty.textContent = invites.length && filter !== "all"
+                ? `No ${filteredLabel} student codes right now.`
+                : "No student codes yet. Generate one above for a student or class.";
+            studentInviteList.appendChild(empty);
+            return;
+        }
+
+        visible.forEach(invite => {
+            const status = ["active", "used", "expired", "revoked"].includes(invite.invite_status)
+                ? invite.invite_status
+                : "expired";
+            const row = document.createElement("article");
+            row.className = "admin-invite-row";
+            row.innerHTML = `
+                <div>
+                    <div class="admin-invite-code">STU-••••-${esc(invite.code_hint || "————")}</div>
+                    <div class="admin-invite-meta">Created ${esc(formatDate(invite.created_at))}</div>
+                </div>
+                <div class="admin-invite-meta">
+                    <div>Class <strong>${esc(studentClassLabel(invite))}</strong></div>
+                    <div>Uses <span class="admin-invite-uses">${esc(invite.use_count)} / ${esc(invite.max_uses)}</span></div>
+                    <div>Expires ${esc(formatDate(invite.expires_at))}</div>
+                </div>
+                <div></div>
+            `;
+
+            const actions = row.lastElementChild;
+            const badge = document.createElement("span");
+            badge.className = `admin-badge ${status}`;
+            badge.textContent = status === "used" ? "exhausted" : status;
+            actions.appendChild(badge);
+
+            if (status === "active") {
+                const revokeButton = document.createElement("button");
+                revokeButton.type = "button";
+                revokeButton.className = "admin-revoke";
+                revokeButton.textContent = "Revoke";
+                revokeButton.addEventListener("click", () => revokeStudentCode(invite.id, revokeButton));
+                actions.appendChild(revokeButton);
+            }
+
+            studentInviteList.appendChild(row);
+        });
+    }
+
+    const studentCodeFilter = createCodeFilter({
+        buttons: { active: studentFilterActiveButton, used: studentFilterUsedButton, expired: studentFilterExpiredButton },
+        note: studentInviteFilterNote,
+        label: studentInviteFilterLabel,
+        reset: studentInviteFilterReset,
+        names: { active: "active", used: "exhausted", expired: "expired" },
+        subject: "student codes",
+        render: () => renderStudentInvites(studentInviteRows),
+        details: document.getElementById("studentCodeDetails")
+    });
+
+    async function loadStudentInvites() {
+        refreshStudentInvitesButton.disabled = true;
+        showStatus(studentInviteListStatus, "Loading student codes...");
+
+        try {
+            const invites = await listStudentInvites();
+            studentInviteRows = invites;
+            renderStudentInvites(studentInviteRows);
+            document.getElementById("activeStudentInviteCount").textContent = invites.filter(invite => invite.invite_status === "active").length;
+            document.getElementById("usedStudentInviteCount").textContent = invites.filter(invite => invite.invite_status === "used").length;
+            document.getElementById("expiredStudentInviteCount").textContent = invites.filter(invite => invite.invite_status === "expired").length;
+            showStatus(studentInviteListStatus, "");
+        } catch (error) {
+            showStatus(studentInviteListStatus, error.message || "Could not load student codes.", true);
+        } finally {
+            refreshStudentInvitesButton.disabled = false;
+        }
+    }
+
+    async function generateStudentCode() {
+        generateStudentInviteButton.disabled = true;
+        generatedStudentInviteCard.hidden = true;
+        showStatus(studentGeneratorStatus, "Generating a secure student code...");
+
+        try {
+            const invite = await generateStudentInvite({
+                validHours: document.getElementById("studentInviteValidity").value,
+                maxUses: document.getElementById("studentInviteMaxUses").value,
+                grade: document.getElementById("studentInviteGrade").value,
+                strand: document.getElementById("studentInviteStrand").value,
+                section: document.getElementById("studentInviteSection").value.trim()
+            });
+            if (!invite || !invite.code) throw new Error("The server did not return a student code.");
+
+            generatedStudentInviteCode.value = invite.code;
+            generatedStudentInviteExpiry.textContent = formatDate(invite.expires_at);
+            generatedStudentInviteUses.textContent = `${invite.max_uses} ${invite.max_uses === 1 ? "student" : "students"}`;
+            generatedStudentInviteClass.textContent = studentClassLabel(invite);
+            generatedStudentInviteCard.hidden = false;
+            showStatus(studentGeneratorStatus, "Student code generated. Copy it now before leaving this page.");
+            await loadStudentInvites();
+        } catch (error) {
+            showStatus(studentGeneratorStatus, error.message || "Could not generate a student code.", true);
+        } finally {
+            generateStudentInviteButton.disabled = false;
+        }
+    }
+
+    function copyStudentCode() {
+        return copyAdminField(generatedStudentInviteCode, copyStudentInviteButton, "Copy Code");
+    }
+
+    async function revokeStudentCode(inviteId, button) {
+        if (!window.confirm("Revoke this student code? It will no longer work for student sign-up.")) return;
+
+        button.disabled = true;
+        button.textContent = "Revoking...";
+
+        try {
+            await revokeStudentInvite(inviteId);
+            await loadStudentInvites();
+        } catch (error) {
+            showStatus(studentInviteListStatus, error.message || "Could not revoke this student code.", true);
+            button.disabled = false;
+            button.textContent = "Revoke";
+        }
+    }
+
+    function renderInvites(invites) {
+        inviteList.replaceChildren();
+
+        const filter = teacherCodeFilter.status;
+        const visible = filter === "all"
+            ? invites
+            : invites.filter(invite => invite.invite_status === filter);
+
+        if (!visible.length) {
+            const empty = document.createElement("div");
+            empty.className = "admin-empty";
+            empty.textContent = invites.length && filter !== "all"
+                ? `No ${filter} teacher invite codes right now.`
+                : "No invite codes yet. Generate one above to invite a verified teacher.";
+            inviteList.appendChild(empty);
+            return;
+        }
+
+        visible.forEach(invite => {
+            const status = ["active", "used", "expired", "revoked"].includes(invite.invite_status)
+                ? invite.invite_status
+                : "expired";
+            const row = document.createElement("article");
+            row.className = "admin-invite-row";
+            row.innerHTML = `
+                <div>
+                    <div class="admin-invite-code">••••-${esc(invite.code_hint || "————")}</div>
+                    <div class="admin-invite-meta">Created ${esc(formatDate(invite.created_at))}</div>
+                </div>
+                <div class="admin-invite-meta">
+                    <div>Expires ${esc(formatDate(invite.expires_at))}</div>
+                    ${invite.used_by_email
+                        ? `<div>Used by <strong>${esc(invite.used_by_email)}</strong></div>`
+                        : ""}
+                </div>
+                <div></div>
+            `;
+
+            const actions = row.lastElementChild;
+            const badge = document.createElement("span");
+            badge.className = `admin-badge ${status}`;
+            badge.textContent = status;
+            actions.appendChild(badge);
+
+            if (status === "active") {
+                const revokeButton = document.createElement("button");
+                revokeButton.type = "button";
+                revokeButton.className = "admin-revoke";
+                revokeButton.textContent = "Revoke";
+                revokeButton.addEventListener("click", () => revokeInvite(invite.id, revokeButton));
+                actions.appendChild(revokeButton);
+            }
+
+            inviteList.appendChild(row);
+        });
+    }
+
+    const teacherCodeFilter = createCodeFilter({
+        buttons: { active: teacherFilterActiveButton, used: teacherFilterUsedButton, expired: teacherFilterExpiredButton },
+        note: inviteFilterNote,
+        label: inviteFilterLabel,
+        reset: inviteFilterReset,
+        names: { active: "active", used: "used", expired: "expired" },
+        subject: "teacher invite codes",
+        render: () => renderInvites(inviteRows),
+        details: document.getElementById("inviteCodeDetails")
+    });
+
+    async function loadInvites() {
+        refreshButton.disabled = true;
+        showStatus(listStatus, "Loading invite codes...");
+
+        try {
+            const invites = await listTeacherInvites();
+            inviteRows = invites;
+            renderInvites(inviteRows);
+            document.getElementById("activeInviteCount").textContent = invites.filter(invite => invite.invite_status === "active").length;
+            document.getElementById("usedInviteCount").textContent = invites.filter(invite => invite.invite_status === "used").length;
+            document.getElementById("expiredInviteCount").textContent = invites.filter(invite => invite.invite_status === "expired").length;
+            showStatus(listStatus, "");
+        } catch (error) {
+            showStatus(listStatus, error.message || "Could not load invite codes.", true);
+        } finally {
+            refreshButton.disabled = false;
+        }
+    }
+
+    async function generateInvite() {
+        generateButton.disabled = true;
+        showStatus(generatorStatus, "Generating a secure code...");
+
+        try {
+            const invite = await generateTeacherInvite(validitySelect.value);
+            if (!invite || !invite.code) throw new Error("The server did not return an invite code.");
+
+            generatedCode.value = invite.code;
+            generatedExpiry.textContent = formatDate(invite.expires_at);
+            generatedCard.hidden = false;
+            showStatus(generatorStatus, "Code generated. Copy it now before leaving this page.");
+            await loadInvites();
+        } catch (error) {
+            showStatus(generatorStatus, error.message || "Could not generate an invite code.", true);
+        } finally {
+            generateButton.disabled = false;
+        }
+    }
+
+    async function copyAdminField(field, button, originalLabel) {
+        button.disabled = true;
+
+        try {
+            await navigator.clipboard.writeText(field.value);
+            button.textContent = "Copied";
+        } catch {
+            field.focus();
+            field.select();
+            const copied = document.execCommand("copy");
+            button.textContent = copied ? "Copied" : "Select and copy";
+        } finally {
+            setTimeout(() => {
+                button.textContent = originalLabel;
+                button.disabled = false;
+            }, 1600);
+        }
+    }
+
+    function copyInviteCode() {
+        return copyAdminField(generatedCode, copyButton, "Copy Code");
+    }
+
+    function copyTeacherLogin() {
+        return copyAdminField(createdTeacherLogin, copyTeacherLoginButton, "Copy Login Details");
+    }
+
+    async function submitTeacherAccount(event) {
+        event.preventDefault();
+        const fname = document.getElementById("teacherFname").value.trim();
+        const mname = document.getElementById("teacherMname").value.trim();
+        const lname = document.getElementById("teacherLname").value.trim();
+        const email = document.getElementById("teacherEmail").value.trim().toLowerCase();
+        const bdateValue = teacherBdateInput.value.trim();
+        const bdate = bdateValue ? typedToIsoDate(bdateValue) : "";
+        const gender = document.getElementById("teacherGender").value;
+        const identityConfirmed = document.getElementById("teacherIdentityConfirmed").checked;
+
+        showStatus(createTeacherStatus, "");
+
+        if (!fname || !lname) {
+            showStatus(createTeacherStatus, "Enter the teacher's first and last name.", true);
+            return;
+        }
+
+        if (!ADMIN_EMAIL_PATTERN.test(email)) {
+            showStatus(createTeacherStatus, "Enter a valid website email address.", true);
+            document.getElementById("teacherEmail").focus();
+            return;
+        }
+
+        if (bdateValue && !bdate) {
+            showStatus(createTeacherStatus, "Enter a real date of birth in MM/DD/YYYY format that is not in the future.", true);
+            teacherBdateInput.focus();
+            return;
+        }
+
+        if (!identityConfirmed) {
+            showStatus(createTeacherStatus, "Confirm that you verified this teacher before creating the account.", true);
+            return;
+        }
+
+        createTeacherButton.disabled = true;
+        createdTeacherCard.hidden = true;
+        createdTeacherLogin.value = "";
+        showStatus(createTeacherStatus, "Creating the confirmed teacher account...");
+
+        try {
+            const account = await createTeacherAccount({ fname, mname, lname, email, bdate, gender, identityConfirmed });
+            if (!account.email || !account.temporaryPassword) {
+                throw new Error("The server did not return the teacher login details.");
+            }
+
+            createdTeacherLogin.value = `Website email: ${account.email}\nTemporary password: ${account.temporaryPassword}`;
+            createdTeacherCard.hidden = false;
+            showStatus(createTeacherStatus, "Teacher account created. Copy the login details now and give them to the teacher privately.");
+            createTeacherForm.reset();
+            await loadInvites();
+        } catch (error) {
+            showStatus(createTeacherStatus, error.message || "Could not create the teacher account.", true);
+        } finally {
+            createTeacherButton.disabled = false;
+        }
+    }
+
+    async function revokeInvite(inviteId, button) {
+        if (!window.confirm("Revoke this invite code? It will no longer work for teacher signup.")) return;
+
+        button.disabled = true;
+        button.textContent = "Revoking...";
+
+        try {
+            await revokeTeacherInvite(inviteId);
+            await loadInvites();
+        } catch (error) {
+            showStatus(listStatus, error.message || "Could not revoke this invite code.", true);
+            button.disabled = false;
+            button.textContent = "Revoke";
+        }
+    }
+
+    /* ---------- Safety filter review ---------- */
+    /* Same checks as Community.html's isDisplayableWork: title, description
+       and group title, with the admin restore override bypassing them. */
+    function safetyIsHidden(row) {
+        if (row.safety_override === true) return false;
+        if (row.kind !== "featured" && row.is_public !== true) return false;
+        if (typeof isPublicDisplayAllowed !== "function") return false;
+        return [row.title, row.description, row.group_title]
+            .some(text => !isPublicDisplayAllowed(text || ""));
+    }
+
+    function safetyThumbHtml(row) {
+        if (row.kind === "featured" || row.category === "image") {
+            return row.file_url
+                ? `<img class="safety-work-thumb" src="${esc(row.file_url)}" alt="" loading="lazy">`
+                : '<span class="safety-work-thumb"><i class="fa-solid fa-image"></i></span>';
+        }
+        return '<span class="safety-work-thumb"><i class="fa-solid fa-file-lines"></i></span>';
+    }
+
+    function safetyActionAttrs(row) {
+        return `data-kind="${esc(row.kind)}" data-work-id="${esc(row.work_id)}" data-user-id="${esc(row.user_id || "")}" data-slot="${row.slot == null ? "" : esc(row.slot)}"`;
+    }
+
+    function syncSafetyWorkList() {
+        const hasHidden = safetyRows.some(safetyIsHidden);
+        if (!hasHidden) safetyListOpen = false;
+        const isOpen = hasHidden && safetyListOpen;
+
+        safetyWorkList.hidden = !isOpen;
+        safetyHiddenToggle.disabled = !hasHidden;
+        cleanupHiddenButton.disabled = !hasHidden;
+        cleanupHiddenButton.title = hasHidden
+            ? "Delete the works hidden by the safety filter (asks for confirmation)"
+            : "No works are hidden by the safety filter";
+        safetyHiddenToggle.setAttribute("aria-expanded", String(isOpen));
+        safetyHiddenToggle.setAttribute("aria-pressed", String(isOpen));
+        safetyHiddenToggle.title = !hasHidden
+            ? "No works are hidden by the safety filter"
+            : (isOpen
+                ? "Hide the works hidden by the safety filter"
+                : "Show the works hidden by the safety filter");
+    }
+
+    function renderSafetyWorks() {
+        const hidden = safetyRows.filter(safetyIsHidden);
+        safetyHiddenCount.textContent = String(hidden.length);
+
+        if (!hidden.length) {
+            safetyWorkList.innerHTML = "";
+            syncSafetyWorkList();
+            return;
+        }
+
+        safetyWorkList.innerHTML = hidden.map(row => `
+            <div class="safety-work-item">
+                ${safetyThumbHtml(row)}
+                <div class="safety-work-body">
+                    <strong class="safety-work-title">${esc(row.title || row.file_name || "Untitled work")}</strong>
+                    <span class="safety-work-meta">${esc(row.author || "CFSI Student")} &middot; ${row.kind === "featured" ? "Featured caption" : "Project"}${row.category ? " &middot; " + esc(row.category) : ""}</span>
+                    ${row.description ? `<span class="safety-work-meta">${esc(String(row.description).slice(0, 180))}</span>` : ""}
+                </div>
+                <div class="safety-work-actions">
+                    <button type="button" class="admin-secondary" data-safety-action="restore" ${safetyActionAttrs(row)}>
+                        <i class="fa-solid fa-eye"></i> Restore
+                    </button>
+                    <button type="button" class="admin-revoke" data-safety-action="delete" ${safetyActionAttrs(row)}>
+                        <i class="fa-solid fa-trash-can"></i> Delete
+                    </button>
+                </div>
+            </div>`).join("");
+
+        syncSafetyWorkList();
+    }
+
+    function findSafetyRow(button) {
+        const { kind, workId, userId, slot } = button.dataset;
+        return safetyRows.find(row => row.kind === kind
+            && String(row.work_id) === String(workId)
+            && String(row.user_id || "") === String(userId || "")
+            && String(row.slot == null ? "" : row.slot) === String(slot || ""));
+    }
+
+    /* Deletion is optional cleanup: the public pages already hide these works.
+       Nothing is removed until the admin confirms, so a filter false positive
+       never erases a student's work. The database row goes first, then its
+       stored file. A work that fails to delete stays in the list. */
+    async function confirmDeleteHiddenWorks() {
+        const hidden = safetyRows.filter(safetyIsHidden);
+        if (!hidden.length) return;
+
+        const label = `${hidden.length} hidden work${hidden.length === 1 ? "" : "s"}`;
+        const confirmed = window.confirm(
+            `Delete ${label} permanently? This removes them from the student's My Projects and cannot be undone.\n\nChoose Cancel to keep them hidden but undeleted, then use Delete per work or Restore to make one visible again.`
+        );
+        if (!confirmed) {
+            showStatus(safetyStatus, `${label} kept. Use Delete to remove one, or Restore to make it visible again.`);
+            return;
+        }
+
+        showStatus(safetyStatus, `Deleting ${label}...`);
+        cleanupHiddenButton.disabled = true;
+
+        let removed = 0;
+        let failed = 0;
+
+        for (const row of hidden) {
+            try {
+                const { error } = await sb.rpc("admin_delete_safety_work", {
+                    p_kind: row.kind,
+                    p_work_id: String(row.work_id),
+                    p_user_id: row.user_id || null,
+                    p_slot: row.slot == null ? null : Number(row.slot)
+                });
+                if (error) throw error;
+
+                safetyRows = safetyRows.filter(entry => entry !== row);
+                removed += 1;
+
+                if (row.storage_path) {
+                    try {
+                        await removeFile(row.storage_path);
+                    } catch (fileError) {
+                        console.warn("Removed the record but could not remove its stored file:", fileError);
+                    }
+                }
+            } catch (error) {
+                failed += 1;
+                console.warn("Could not delete a hidden work:", error);
+            }
+        }
+
+        renderSafetyWorks();
+
+        if (failed) {
+            showStatus(
+                safetyStatus,
+                `Deleted ${removed} hidden work${removed === 1 ? "" : "s"}. ${failed} could not be deleted; use the buttons below.`,
+                true
+            );
+        } else if (removed) {
+            showStatus(safetyStatus, `Deleted ${removed} hidden work${removed === 1 ? "" : "s"}.`);
+        }
+    }
+
+    async function loadSafetyWorks() {
+        refreshSafetyButton.disabled = true;
+        showStatus(safetyStatus, "Loading works hidden by the safety filter...");
+
+        try {
+            const { data, error } = await sb.rpc("admin_safety_works");
+            if (error) throw error;
+            safetyRows = Array.isArray(data) ? data : [];
+            renderSafetyWorks();
+            showStatus(safetyStatus, "");
+        } catch (error) {
+            safetyRows = [];
+            safetyWorkList.innerHTML = "";
+            safetyHiddenCount.textContent = "0";
+            syncSafetyWorkList();
+            const message = String(error.message || error);
+            const missingFunction = /schema cache|could not find the function/i.test(message);
+            showStatus(
+                safetyStatus,
+                missingFunction
+                    ? "The safety review database functions are not available yet. Run safety_admin.sql in the Supabase SQL editor (check for an error at the bottom), then run: notify pgrst, 'reload schema'; and refresh this page."
+                    : (message || "Could not load hidden works."),
+                true
+            );
+        } finally {
+            refreshSafetyButton.disabled = false;
+        }
+    }
+
+    async function restoreSafetyWork(row, button) {
+        if (!window.confirm("Restore this work? It will appear again on the landing page, Community showcase, and shared links.")) return;
+
+        button.disabled = true;
+        showStatus(safetyStatus, "Restoring work...");
+
+        try {
+            const { error } = await sb.rpc("admin_set_safety_override", {
+                p_kind: row.kind,
+                p_work_id: String(row.work_id),
+                p_user_id: row.user_id || null,
+                p_slot: row.slot == null ? null : Number(row.slot),
+                p_override: true
+            });
+            if (error) throw error;
+            row.safety_override = true;
+            renderSafetyWorks();
+            showStatus(safetyStatus, "Work restored. It is visible again.");
+        } catch (error) {
+            showStatus(safetyStatus, error.message || "Could not restore this work.", true);
+            button.disabled = false;
+        }
+    }
+
+    async function deleteSafetyWork(row, button) {
+        if (!window.confirm("Delete this work permanently? It will be removed from the student's My Projects and cannot be undone.")) return;
+
+        button.disabled = true;
+        showStatus(safetyStatus, "Deleting work...");
+
+        try {
+            // Remove the database row first: if this fails nothing is touched,
+            // so a failed delete can never leave a record without its file.
+            const { error } = await sb.rpc("admin_delete_safety_work", {
+                p_kind: row.kind,
+                p_work_id: String(row.work_id),
+                p_user_id: row.user_id || null,
+                p_slot: row.slot == null ? null : Number(row.slot)
+            });
+            if (error) throw error;
+
+            safetyRows = safetyRows.filter(entry => entry !== row);
+            renderSafetyWorks();
+
+            let note = "Work deleted.";
+            if (row.storage_path) {
+                try {
+                    await removeFile(row.storage_path);
+                } catch (fileError) {
+                    console.warn("Deleted the record but could not remove its stored file:", fileError);
+                    note = "Work deleted. Its stored file could not be removed, but the record no longer appears anywhere.";
+                }
+            }
+            showStatus(safetyStatus, note);
+        } catch (error) {
+            showStatus(safetyStatus, error.message || "Could not delete this work.", true);
+            button.disabled = false;
+        }
+    }
+
+    safetyWorkList.addEventListener("click", event => {
+        const button = event.target.closest("button[data-safety-action]");
+        if (!button) return;
+        const row = findSafetyRow(button);
+        if (!row) return;
+        if (button.dataset.safetyAction === "restore") restoreSafetyWork(row, button);
+        else deleteSafetyWork(row, button);
+    });
+
+    window.addEventListener("DOMContentLoaded", async () => {
+        try {
+            const session = await requireProfile();
+            if (!session) return;
+
+            const profile = session.profile;
+            if (profile.role !== "admin") {
+                window.location.replace(loginDestForRole(profile.role));
+                return;
+            }
+
+            document.getElementById("adminNameText").textContent = [profile.fname, profile.lname].filter(Boolean).join(" ") || "Admin";
+            document.body.hidden = false;
+
+            createTeacherForm.addEventListener("submit", submitTeacherAccount);
+            copyTeacherLoginButton.addEventListener("click", copyTeacherLogin);
+            generateButton.addEventListener("click", generateInvite);
+            copyButton.addEventListener("click", copyInviteCode);
+            refreshButton.addEventListener("click", loadInvites);
+            safetyHiddenToggle.addEventListener("click", () => {
+                safetyListOpen = !safetyListOpen;
+                syncSafetyWorkList();
+            });
+            studentRegistrationToggle.addEventListener("change", changeStudentRegistration);
+            generateStudentInviteButton.addEventListener("click", generateStudentCode);
+            copyStudentInviteButton.addEventListener("click", copyStudentCode);
+            refreshStudentInvitesButton.addEventListener("click", loadStudentInvites);
+            refreshSafetyButton.addEventListener("click", loadSafetyWorks);
+            cleanupHiddenButton.addEventListener("click", confirmDeleteHiddenWorks);
+            await Promise.all([loadStudentRegistration(), loadStudentInvites(), loadInvites(), loadSafetyWorks()]);
+        } catch {
+            window.location.replace("login.html");
+        }
+    });
+</script>
+
+</body>
+</html>

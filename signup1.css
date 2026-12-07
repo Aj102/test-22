@@ -1,0 +1,266 @@
+/* Import modern font styles from Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap');
+
+body {
+    background-image: url('Starting\ bg.jpg');
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+}
+
+#form1 {
+    background-color: #F7F0DD;
+    padding: 35px 40px;
+    border-radius: 20px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: min(550px, 100%);
+    box-sizing: border-box;
+}
+
+/* Header */
+#header {
+    border-bottom: solid 1px #a19986b4;
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+}
+
+#header h1 {
+    font-family: 'Poppins', sans-serif;
+    font-size: 24px;
+    color: #0B2545;
+    margin: 0 0 8px 0;
+}
+
+#header p {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: #333333;
+    margin: 0;
+}
+
+#lpa {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 15px;
+}
+
+.line {
+    height: 6px;
+    width: 45%;
+    border-radius: 20px;
+}
+
+#blue {
+    background-color: #1360AB;
+}
+
+/* Security Credentials / Personal Info Section */
+#PI {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+}
+
+#PI > h3 {
+    font-family: 'Poppins', sans-serif;
+    font-size: 18px;
+    color: #0B2545;
+    padding-bottom: 10px;
+    width: 100%;
+    text-align: center;
+    border-bottom: solid #a19986b4 1px;
+    margin-bottom: 15px;
+}
+
+#PI p {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    margin: 8px 0 4px 0;
+    color: #333;
+}
+
+/* Password Inputs */
+#pass, #cpass {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: solid #ccc 1px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    background-color: #ffffff;
+    margin-bottom: 10px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#pass:focus, #cpass:focus {
+    border-color: #1360AB;
+    outline: none;
+    box-shadow: 0 0 5px rgba(19, 96, 171, 0.3);
+}
+
+/* Gender selection for parent and teacher details */
+#PD .signup-gender,
+#TD .signup-gender {
+    min-width: 0;
+    margin: 12px 0 14px;
+}
+
+.signup-gender-title {
+    display: block;
+    margin-bottom: 6px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.signup-gender-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+}
+
+#PD .signup-gender label,
+#TD .signup-gender label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    margin: 0;
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+#PD .signup-gender label:hover,
+#TD .signup-gender label:hover {
+    border-color: var(--brand);
+}
+
+.signup-gender input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--brand);
+    flex: 0 0 auto;
+}
+
+/* Checkbox Terms & Conditions */
+#checkbox {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 15px;
+    width: 100%;
+}
+
+.check {
+    width: 22px;
+    height: 22px;
+    margin-top: 3px;
+    accent-color: var(--brand);
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+
+.agree {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: #333;
+    line-height: 1.4;
+}
+
+.agree a {
+    color: #1360AB;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.agree a:hover {
+    text-decoration: underline;
+}
+
+/* Buttons Container */
+#btn {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 30px;
+    border-top: solid 1px #a19986b4;
+    padding-top: 20px;
+}
+
+#bbtn {
+    padding: 12px 25px;
+    border: solid #0B2545 2px;
+    border-radius: 10px;
+    color: #0B2545;
+    text-decoration: none;
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color 200ms;
+}
+
+#bbtn:hover {
+    background-color: rgba(11, 37, 69, 0.1);
+}
+
+#mainbtn {
+    padding: 12px 25px;
+    border: solid #0B2545 2px;
+    border-radius: 10px;
+    background-color: #0B2545;
+    color: white;
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 200ms;
+    text-align: center;
+}
+
+#mainbtn:hover {
+    background-color: #1360AB;
+}
+
+/* Cross-links between the student, teacher and parent sign-ups */
+.signup-switch {
+    width: 100%;
+    text-align: center;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    color: var(--text-soft);
+    margin: 4px 0 0 0;
+}
+
+.signup-switch a {
+    color: var(--brand);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.signup-switch a:hover {
+    text-decoration: underline;
+}

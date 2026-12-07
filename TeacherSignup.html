@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher sign up | Student Portfolio</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Archivo:ital,wght@0,100..900;1,100..900&family=Belanosima:wght@400;600;700&family=Open+Sans:ital,wght@0,300..800;1,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="signup1.css">
+    <script src="transition.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
+    <script src="safety.js"></script>
+    <link rel="stylesheet" href="theme.css">
+    <script src="theme.js"></script>
+
+    <style>
+        /* Same centered card as the student and parent sign-ups. */
+        body.page-teacher-signup {
+            padding: 16px;
+            box-sizing: border-box;
+        }
+
+        body.page-teacher-signup #form1 {
+            width: 600px;
+            max-width: 100%;
+            max-height: none;
+            overflow: visible;
+            justify-content: flex-start;
+        }
+
+        #TDCP {
+            display: flex;
+            gap: 36px;
+            align-items: flex-start;
+        }
+
+        #TD,
+        #SC {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        #TD > h3,
+        #SC > h3 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 16px;
+            color: var(--ink);
+            margin: 0 0 12px 0;
+        }
+
+        #TD > label,
+        #SC > label {
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink);
+            margin: 12px 0 4px 0;
+        }
+
+        #TD input[type="text"],
+        #TD input[type="email"],
+        #SC input[type="text"],
+        #SC input[type="password"] {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: solid #cbd5e1 1px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            background-color: #ffffff;
+            margin-bottom: 4px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        #TD input:focus,
+        #SC input[type="text"]:focus,
+        #SC input[type="password"]:focus {
+            border-color: var(--brand);
+            outline: none;
+            box-shadow: 0 0 5px var(--focus-ring);
+        }
+
+        .teacher-note {
+            width: 100%;
+            box-sizing: border-box;
+            background: var(--tint);
+            border: 1px solid var(--tint-border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 12.5px;
+            line-height: 1.5;
+            color: var(--text-soft);
+            margin: 8px 0 4px 0;
+        }
+
+        .teacher-note strong {
+            color: var(--ink);
+        }
+
+        #emailHint,
+        #inviteHint {
+            font-family: 'Inter', sans-serif;
+            font-size: 11.5px;
+            color: var(--text-soft);
+            margin: 0 0 4px 0;
+        }
+
+        #teacherInviteCode {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        #checkbox {
+            margin-top: 16px;
+        }
+
+        #signupMessage:not(:empty) {
+            margin: 12px 0 0 0;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: var(--tint);
+            border: 1px solid var(--tint-border);
+            color: var(--text-soft);
+            font-size: 13px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        #btn {
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        @media (max-width: 800px) {
+            #TDCP {
+                flex-direction: column;
+                gap: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            #btn {
+                flex-direction: column-reverse;
+                align-items: stretch;
+            }
+
+            #btn #bbtn,
+            #btn #mainbtn {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="responsive.css">
+    <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body class="page-signup1 page-teacher-signup">
+
+<section id="form1">
+    <div id="header">
+        <div>
+            <h1>TEACHER SIGN UP</h1>
+            <p>Create a faculty account to review posted and featured student work.</p>
+        </div>
+    </div>
+
+    <div id="TDCP">
+        <div id="TD">
+            <h3>Teacher Details</h3>
+
+            <label for="tfname">First Name</label>
+            <input id="tfname" type="text" placeholder="e.g. Maria" autocomplete="given-name" required>
+
+            <label for="tmname">Middle Name</label>
+            <input id="tmname" type="text" placeholder="e.g. Reyes (optional)" autocomplete="additional-name">
+
+            <label for="tlname">Last Name</label>
+            <input id="tlname" type="text" placeholder="e.g. Dela Cruz" autocomplete="family-name" required>
+
+            <label for="bdate">Date of Birth</label>
+            <input id="bdate" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY"
+                   title="Type the date as MM/DD/YYYY, e.g. 05/01/1985" autocomplete="bdate" required>
+
+            <div class="signup-gender" role="radiogroup" aria-labelledby="teacherGenderLabel">
+                <span id="teacherGenderLabel" class="signup-gender-title">Gender</span>
+                <div class="signup-gender-options">
+                    <label for="tmale"><input id="tmale" type="radio" name="gender" value="Male" required> Male</label>
+                    <label for="tfemale"><input id="tfemale" type="radio" name="gender" value="Female" required> Female</label>
+                    <label for="tother"><input id="tother" type="radio" name="gender" value="Others" required> Others</label>
+                </div>
+            </div>
+
+            <label for="temail">Personal Email Address</label>
+            <input id="temail" type="email" placeholder="you@example.com" autocomplete="email" required>
+            <p id="emailHint">Use an email you check regularly — this will be your login email.</p>
+
+            <div class="teacher-note">
+                <strong>What can teachers do?</strong> Teacher accounts can rate student
+                projects posted in the Community Showcase and featured works with
+                <strong>1 to 5 stars</strong> plus an optional comment. Students see your
+                rating on their dashboard.
+            </div>
+        </div>
+
+        <div id="SC">
+            <h3>Security Credentials</h3>
+
+            <label for="teacherInviteCode">Teacher Invite Code</label>
+            <input id="teacherInviteCode" type="text" maxlength="32" autocomplete="off"
+                   placeholder="TCH-XXXXXX-XXXXXX-XXXXXX-XXXXXX" required>
+            <p id="inviteHint">Required. Ask your school admin for a one-time code. It expires and cannot be reused.</p>
+
+            <label for="pass">Create Password</label>
+            <div class="password-field">
+                <input id="pass" class="password-input" type="password" minlength="8" autocomplete="new-password"
+                       placeholder="At least 8 characters" required>
+                <button type="button" class="password-toggle-btn" data-password-toggle="pass" aria-controls="pass" aria-label="Show password" aria-pressed="false" title="Show password">
+                    <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <label for="cpass">Confirm Password</label>
+            <div class="password-field">
+                <input id="cpass" class="password-input" type="password" minlength="8" autocomplete="new-password"
+                       placeholder="Re-enter password" required>
+                <button type="button" class="password-toggle-btn" data-password-toggle="cpass" aria-controls="cpass" aria-label="Show password" aria-pressed="false" title="Show password">
+                    <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div id="checkbox">
+                <input required type="checkbox" id="agree" class="check">
+                <label for="agree" class="agree">
+                    I am a faculty member of Children of Fatima School, Inc., and I agree to the
+                    <a href="#" class="pp">Teacher Review &amp; Privacy Policy</a>.
+                </label>
+            </div>
+
+            <p id="signupMessage" role="status" aria-live="polite"></p>
+        </div>
+    </div>
+
+    <div id="btn">
+        <a id="bbtn" href="login.html">Back</a>
+        <button id="mainbtn" type="button">CREATE TEACHER ACCOUNT</button>
+        <p class="signup-switch">Not a teacher? <a href="Signup.html">Student sign-up</a> &middot; <a href="ParentSignup.html">Parent sign-up</a></p>
+    </div>
+</section>
+
+<script>
+    const birthDateInput = document.getElementById("bdate");
+    const emailInput = document.getElementById("temail");
+    const emailHint = document.getElementById("emailHint");
+    const inviteCodeInput = document.getElementById("teacherInviteCode");
+    const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    function typedToIsoDate(value) {
+        const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (!match) return null;
+
+        const [, mm, dd, yyyy] = match;
+        const date = new Date(`${yyyy}-${mm}-${dd}T00:00:00`);
+
+        if (Number.isNaN(date.getTime())) return null;
+        if (date.getMonth() + 1 !== Number(mm) || date.getDate() !== Number(dd)) return null;
+        if (date > new Date()) return null;
+        if (Number(yyyy) < 1900) return null;
+
+        return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function validateBirthDate() {
+        const isoDate = typedToIsoDate(birthDateInput.value);
+        birthDateInput.setCustomValidity(isoDate ? "" : "Enter a real date, e.g. 05/01/1985.");
+        return isoDate;
+    }
+
+    birthDateInput.addEventListener("input", () => {
+        const digits = birthDateInput.value.replace(/\D/g, "").slice(0, 8);
+        let formatted = digits;
+
+        if (digits.length > 4) formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+        else if (digits.length > 2) formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+
+        birthDateInput.value = formatted;
+        birthDateInput.setCustomValidity(
+            formatted.length === 10 && !typedToIsoDate(formatted)
+                ? "Enter a real date, e.g. 05/01/1985."
+                : ""
+        );
+    });
+
+    birthDateInput.addEventListener("blur", () => {
+        if (birthDateInput.value.trim()) validateBirthDate();
+    });
+
+    inviteCodeInput.addEventListener("input", () => {
+        const compact = normalizeTeacherInviteCode(inviteCodeInput.value).slice(0, 27);
+        if (compact.startsWith("TCH") && compact.length > 3) {
+            const body = compact.slice(3);
+            const groups = body.match(/.{1,6}/g) || [];
+            inviteCodeInput.value = `TCH-${groups.join("-")}`;
+        } else {
+            inviteCodeInput.value = compact;
+        }
+    });
+
+    document.getElementById("mainbtn").addEventListener("click", async () => {
+        const fname = document.getElementById("tfname").value.trim();
+        const mname = document.getElementById("tmname").value.trim();
+        const lname = document.getElementById("tlname").value.trim();
+        const gender = document.querySelector('input[name="gender"]:checked')?.value || '';
+        const email = emailInput.value.trim().toLowerCase();
+        const inviteCode = normalizeTeacherInviteCode(inviteCodeInput.value);
+        const password = document.getElementById("pass").value;
+        const confirmPassword = document.getElementById("cpass").value;
+        const agreed = document.getElementById("agree").checked;
+        const message = document.getElementById("signupMessage");
+        const button = document.getElementById("mainbtn");
+
+        message.textContent = "";
+
+        if (!fname || !lname) {
+            message.textContent = "Enter your first and last name.";
+            return;
+        }
+
+        if (!email) {
+            message.textContent = "Enter your email address.";
+            return;
+        }
+
+        const nameChecks = [
+            await checkTextSafety(fname, { context: "name" }),
+            await checkTextSafety(lname, { context: "name" })
+        ];
+        if (mname) {
+            nameChecks.push(await checkTextSafety(mname, { context: "name", allowShort: true }));
+        }
+        const blockedName = nameChecks.find(verdict => verdict.flagged);
+        if (blockedName) {
+            await showSafetyWarning(blockedName.reasons, {
+                mode: "text",
+                title: "Invalid Teacher Name",
+                subtitle: "Please enter your real name on the sign-up form:"
+            });
+            return;
+        }
+
+        if (!EMAIL_SHAPE.test(email)) {
+            message.textContent = "Enter a valid email address, e.g. juan.dela.cruz@gmail.com.";
+            emailInput.focus();
+            return;
+        }
+
+        const isoBdate = validateBirthDate();
+        if (!isoBdate) {
+            birthDateInput.reportValidity();
+            birthDateInput.focus();
+            return;
+        }
+
+        if (!gender) {
+            message.textContent = "Select your gender.";
+            return;
+        }
+
+        if (!TEACHER_INVITE_PATTERN.test(inviteCode)) {
+            message.textContent = "Enter a valid Teacher Invite Code from your school admin.";
+            inviteCodeInput.focus();
+            return;
+        }
+
+        if (password.length < 8) {
+            message.textContent = "Password must be at least 8 characters.";
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            message.textContent = "Passwords do not match.";
+            return;
+        }
+
+        if (!agreed) {
+            message.textContent = "Please confirm the Teacher Review & Privacy Policy.";
+            return;
+        }
+
+        button.disabled = true;
+
+        try {
+            await registerTeacher({ fname, mname, lname, bdate: isoBdate, gender, email, inviteCode }, password);
+            window.location.href = "Teacher.html";
+        } catch (error) {
+            message.textContent = error.message || "Could not create your teacher account.";
+            button.disabled = false;
+        }
+    });
+
+    [document.getElementById("teacherInviteCode"), document.getElementById("cpass")].forEach(input => {
+        input.addEventListener("keydown", event => {
+            if (event.key === "Enter") document.getElementById("mainbtn").click();
+        });
+    });
+</script>
+
+</body>
+</html>

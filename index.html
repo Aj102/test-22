@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFSI Student Portfolio</title>
+    <meta name="description" content="Children of Fatima School, Inc. Student Portal & Academic Hub for showcasing student projects, reflections, and academic achievements.">
+    <meta property="og:title" content="CFSI Student Portfolio">
+    <meta property="og:description" content="Children of Fatima School, Inc. Student Portal & Academic Hub for showcasing student projects, reflections, and academic achievements.">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">   
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&family=Changa+One:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style1.css">
+    <script src="transition.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
+    <script src="safety.js"></script>
+    <link rel="stylesheet" href="theme.css">
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="notifications.css">
+    <script src="notifications.js"></script>
+
+    <style>
+        .signup-choice-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 37, 69, 0.6);
+            backdrop-filter: blur(4px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1100;
+            padding: 16px;
+        }
+
+        .signup-choice-backdrop.open {
+            display: flex;
+        }
+
+        .signup-choice-card {
+            width: 100%;
+            max-width: 430px;
+            box-sizing: border-box;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+        }
+
+        .signup-choice-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .signup-choice-head h2 {
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            font-size: 17px;
+            color: var(--ink);
+        }
+
+        .signup-choice-close {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 9px;
+            background: var(--surface-3);
+            color: var(--text-muted);
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .signup-choice-close:hover {
+            background: var(--tint);
+            color: var(--brand);
+        }
+
+        .signup-choice-sub {
+            margin: 8px 0 16px 0;
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+
+        .signup-choice-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .signup-choice-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--surface-2);
+            text-decoration: none;
+            color: var(--text);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+        }
+
+        .signup-choice-option:hover {
+            border-color: var(--brand);
+            box-shadow: 0 6px 16px rgba(11, 37, 69, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .signup-choice-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: var(--tint);
+            border: 1px solid var(--tint-border);
+            color: var(--brand);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .signup-choice-icon.parent {
+            background: #fffbeb;
+            border-color: #fde68a;
+            color: #b45309;
+        }
+
+        .signup-choice-icon.teacher {
+            background: #ecfdf5;
+            border-color: #a7f3d0;
+            color: #047857;
+        }
+
+        .signup-choice-text {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .signup-choice-text strong {
+            font-family: 'Poppins', sans-serif;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .signup-choice-text span {
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        .signup-choice-arrow {
+            color: var(--text-faint);
+            font-size: 12px;
+        }
+
+        /* --- Hero card: clickable/hoverable About trigger --- */
+        .page-index .gp1 {
+            cursor: pointer;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+
+        .page-index .gp1::before {
+            transition: transform 0.35s ease, opacity 0.35s ease;
+        }
+
+        .page-index .gp1:hover,
+        .page-index .gp1:focus-visible {
+            transform: translateY(-4px);
+            border-color: #DC9E24;
+            box-shadow: 0 26px 56px rgba(11, 37, 69, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+
+        .page-index .gp1:hover::before,
+        .page-index .gp1:focus-visible::before {
+            transform: scale(1.25);
+        }
+
+        .page-index .gp1:active {
+            transform: translateY(-1px);
+        }
+
+        .page-index .gp1:focus-visible {
+            outline: 2px solid #DC9E24;
+            outline-offset: 4px;
+        }
+
+        /* --- Hover: animated gradient over the hero card, coloured by the
+               Settings theme and lightened/deepened by night mode --- */
+        .page-index .gp1 {
+            --gp1-start: var(--ink-surface, #0B2545);
+            --gp1-mid: var(--brand-dark, #094694);
+            --gp1-accent: var(--brand, #0c5cbe);
+            --gp1-end: var(--brand-light, #3b82f6);
+        }
+
+        html[data-mode="dark"] .page-index .gp1 {
+            --gp1-start: var(--app-bg, #0b1220);
+        }
+
+        .page-index .gp1::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            border-radius: inherit;
+            background-image: linear-gradient(115deg,
+                var(--gp1-start) 0%,
+                var(--gp1-mid) 26%,
+                var(--gp1-accent) 50%,
+                var(--gp1-end) 74%,
+                var(--gp1-start) 100%);
+            background-size: 300% 300%;
+            background-position: 0% 50%;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+        }
+
+        .page-index .gp1:hover::after,
+        .page-index .gp1:focus-visible::after {
+            opacity: 1;
+            animation: gp1GradientShift 7s ease-in-out infinite;
+        }
+
+        @keyframes gp1GradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Headline text: solid white at rest, a themed band sweeps through on hover */
+        .page-index .gp1 #gpt1,
+        .page-index .gp1 #gpt2 {
+            background-image: linear-gradient(100deg,
+                #ffffff 0%,
+                #ffffff 38%,
+                var(--gp1-end) 50%,
+                #ffffff 62%,
+                #ffffff 100%);
+            background-size: 260% 100%;
+            background-position: 100% 0;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+        }
+
+        .page-index .gp1 #gpt2 b {
+            background: none;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+        }
+
+        .page-index .gp1:hover #gpt1,
+        .page-index .gp1:hover #gpt2,
+        .page-index .gp1:focus-visible #gpt1,
+        .page-index .gp1:focus-visible #gpt2 {
+            animation: gp1TextShine 3.4s ease-in-out infinite;
+        }
+
+        @keyframes gp1TextShine {
+            0%, 15% { background-position: 100% 0; }
+            60%, 100% { background-position: 0% 0; }
+        }
+
+        .page-index #gpt2::after {
+            transition: width 0.35s ease;
+        }
+
+        .page-index .gp1:hover #gpt2::after,
+        .page-index .gp1:focus-visible #gpt2::after {
+            width: 116px;
+        }
+
+        /* No hint on mouse/trackpad: the hover animation is the affordance. */
+        .page-index .gp1-hint {
+            display: none;
+            align-items: center;
+            gap: 7px;
+            margin: 6px 0 0;
+            font-family: 'Poppins', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            color: #DCE7F6;
+            opacity: 0;
+            transform: translateY(4px);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        /* Touch screens never hover, so the hint stays there as the affordance */
+        @media (hover: none), (pointer: coarse) {
+            .page-index .gp1-hint {
+                display: inline-flex;
+                opacity: 0.9;
+                transform: none;
+                animation: gp1HintNudge 3.6s ease-in-out 1.2s infinite;
+            }
+        }
+
+        @keyframes gp1HintNudge {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(4px); }
+        }
+
+        /* --- About overlay (opens from the hero card, stays on this page) --- */
+        .idx-about-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1300;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(6, 20, 38, 0.78);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        .idx-about-overlay.is-open {
+            display: flex;
+            animation: idxAboutFade 0.25s ease both;
+        }
+
+        .idx-about-panel {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            width: min(100%, 960px);
+            max-height: min(88vh, 900px);
+            background: #f4f9ff;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            border-radius: 20px;
+            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
+            overflow: hidden;
+            animation: idxAboutRise 0.3s ease both;
+        }
+
+        .idx-about-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 18px 22px;
+            background: linear-gradient(135deg, #0B2545 0%, #0c5cbe 100%);
+            color: #ffffff;
+            flex-shrink: 0;
+        }
+
+        .idx-about-head h2 {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .idx-about-head p {
+            margin: 5px 0 0;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #dbeafe;
+        }
+
+        .idx-about-close {
+            flex-shrink: 0;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .idx-about-close:hover,
+        .idx-about-close:focus-visible {
+            background: rgba(255, 255, 255, 0.26);
+        }
+
+        .idx-about-body {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding: 20px 22px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .idx-about-body::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .idx-about-body::-webkit-scrollbar-track {
+            background: rgba(226, 232, 240, 0.5);
+        }
+
+        .idx-about-body::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+
+        .idx-about-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .idx-about-grid.three {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .idx-about-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 16px 18px;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+        }
+
+        .idx-about-card h3 {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0 0 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #f1f5f9;
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            color: #0B2545;
+        }
+
+        .idx-about-card h3 i {
+            color: #0c5cbe;
+            font-size: 13px;
+        }
+
+        .idx-about-card p {
+            margin: 0;
+            font-size: 13px;
+            line-height: 1.62;
+            color: #334155;
+        }
+
+        .idx-about-card ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .idx-about-card ul li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 12.5px;
+            line-height: 1.55;
+            color: #334155;
+        }
+
+        .idx-about-card ul li i {
+            flex-shrink: 0;
+            margin-top: 4px;
+            color: #0c5cbe;
+            font-size: 11px;
+        }
+
+        .idx-about-card ol {
+            margin: 0;
+            padding-left: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 12.5px;
+            line-height: 1.55;
+            color: #334155;
+        }
+
+        .idx-about-pvm {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .idx-about-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px;
+        }
+
+        .idx-about-box.full {
+            grid-column: 1 / -1;
+        }
+
+        .idx-about-box h4 {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin: 0 0 7px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            color: #0c5cbe;
+        }
+
+        .idx-about-box p {
+            margin: 0;
+            font-size: 12.5px;
+            line-height: 1.6;
+            color: #334155;
+        }
+
+        .idx-about-box ul {
+            list-style: none;
+            margin: 8px 0 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .idx-about-box ul li {
+            display: flex;
+            align-items: flex-start;
+            gap: 7px;
+            font-size: 12.5px;
+            line-height: 1.55;
+            color: #334155;
+        }
+
+        .idx-about-box ul li i {
+            flex-shrink: 0;
+            margin-top: 4px;
+            color: #0c5cbe;
+            font-size: 10px;
+        }
+
+        .idx-about-values {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .idx-about-value {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #ffffff;
+            border: 1px solid #dbeafe;
+            border-radius: 10px;
+            padding: 9px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #0B2545;
+        }
+
+        .idx-about-value .letter {
+            flex-shrink: 0;
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #0c5cbe;
+            color: #ffffff;
+            font-family: 'Poppins', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .idx-about-quote {
+            margin: 14px 0 0;
+            padding: 10px 13px;
+            background: #ffffff;
+            border-left: 4px solid #0c5cbe;
+            border-radius: 6px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 12.5px;
+            font-weight: 600;
+            font-style: italic;
+            color: #0B2545;
+        }
+
+        .idx-about-team {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .idx-about-team .idx-about-box h4 {
+            padding-bottom: 7px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #0B2545;
+        }
+
+        .idx-about-team .idx-about-box h4 i {
+            color: #0c5cbe;
+        }
+
+        .idx-about-team .idx-about-box p + p {
+            margin-top: 8px;
+        }
+
+        .idx-about-team .idx-about-box p strong {
+            color: #0f172a;
+        }
+
+        .idx-about-badge {
+            text-align: center;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-family: ui-monospace, 'Courier New', monospace;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #0c5cbe;
+        }
+
+        /* The site theme paints nearly every non-icon element white in dark
+           mode, so the panel's surfaces and accents are scoped by id to stay
+           readable in both light and dark appearance. */
+        #indexAboutOverlay {
+            --idx-accent: #0c5cbe;
+            --idx-accent-solid: #0c5cbe;
+            --idx-on-accent: #ffffff;
+        }
+
+        html[data-mode="dark"] #indexAboutOverlay {
+            --idx-accent: #93c5fd;
+        }
+
+        #indexAboutOverlay .idx-about-panel {
+            background: var(--surface-2, #f4f9ff);
+            border-color: var(--border, rgba(255, 255, 255, 0.7));
+        }
+
+        #indexAboutOverlay .idx-about-card {
+            background: var(--surface, #ffffff);
+            border-color: var(--border, #e2e8f0);
+        }
+
+        #indexAboutOverlay .idx-about-card h3 {
+            color: var(--text, #0B2545);
+            border-bottom-color: var(--border, #f1f5f9);
+        }
+
+        #indexAboutOverlay .idx-about-card h3 i,
+        #indexAboutOverlay .idx-about-card li i {
+            color: var(--idx-accent);
+        }
+
+        #indexAboutOverlay .idx-about-card p,
+        #indexAboutOverlay .idx-about-card li,
+        #indexAboutOverlay .idx-about-card ol {
+            color: var(--text-soft, #334155);
+        }
+
+        #indexAboutOverlay .idx-about-box {
+            background: var(--surface-3, #f8fafc);
+            border-color: var(--border, #e2e8f0);
+        }
+
+        #indexAboutOverlay .idx-about-box h4 {
+            color: var(--idx-accent);
+            border-bottom-color: var(--border, #e2e8f0);
+        }
+
+        #indexAboutOverlay .idx-about-box p,
+        #indexAboutOverlay .idx-about-box li {
+            color: var(--text-soft, #334155);
+        }
+
+        #indexAboutOverlay .idx-about-box li i,
+        #indexAboutOverlay .idx-about-team .idx-about-box h4 i {
+            color: var(--idx-accent);
+        }
+
+        #indexAboutOverlay .idx-about-team .idx-about-box h4 {
+            color: var(--text, #0B2545);
+        }
+
+        #indexAboutOverlay .idx-about-value {
+            background: var(--surface, #ffffff);
+            border-color: var(--border, #dbeafe);
+            color: var(--text, #0B2545);
+        }
+
+        #indexAboutOverlay .idx-about-value .letter {
+            background: var(--idx-accent-solid);
+            color: var(--idx-on-accent);
+        }
+
+        #indexAboutOverlay .idx-about-quote {
+            background: var(--surface, #ffffff);
+            border-left-color: var(--idx-accent-solid);
+            color: var(--text, #0B2545);
+        }
+
+        #indexAboutOverlay .idx-about-badge {
+            background: var(--tint, #eff6ff);
+            border-color: var(--tint-border, #bfdbfe);
+            color: var(--idx-accent);
+        }
+
+        #indexAboutOverlay .idx-about-head p {
+            color: #dbeafe;
+        }
+
+        #indexAboutOverlay .idx-about-body::-webkit-scrollbar-thumb {
+            background: var(--border-strong, #cbd5e1);
+        }
+
+        @keyframes idxAboutFade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes idxAboutRise {
+            from { opacity: 0; transform: translateY(14px) scale(0.985); }
+            to { opacity: 1; transform: none; }
+        }
+
+        @media (max-width: 980px) {
+            .idx-about-grid.three,
+            .idx-about-team {
+                grid-template-columns: 1fr;
+            }
+
+            .idx-about-values {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 680px) {
+            .idx-about-overlay {
+                padding: 10px;
+            }
+
+            .idx-about-panel {
+                border-radius: 16px;
+                max-height: 92vh;
+            }
+
+            .idx-about-head {
+                padding: 14px 16px;
+            }
+
+            .idx-about-head h2 {
+                font-size: 15px;
+            }
+
+            .idx-about-body {
+                padding: 14px 14px 18px;
+                gap: 12px;
+            }
+
+            .idx-about-grid,
+            .idx-about-pvm,
+            .idx-about-values {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .idx-about-overlay.is-open,
+            .idx-about-panel,
+            .page-index .gp1,
+            .page-index .gp1::after,
+            .page-index .gp1 #gpt1,
+            .page-index .gp1 #gpt2,
+            .page-index .gp1-hint {
+                animation: none;
+                transition: none;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="responsive.css">
+    <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body class="page-index guest">
+    
+    <nav class="navbar">
+        <div class="logt">
+            <div id="logop">
+                <img src="cfsi logo.png" id="logo">
+            </div>
+
+            <div id="sname">
+                <h2 class="snname main-title">CHILDREN OF FATIMA SCHOOL, INC.</h2>
+                <p class="snname subtitle">Student Portal & Academic Hub</p>
+            </div>
+        </div>
+
+        <div class="nav">
+           <a href="login.html" id="login" class="guest-only">Log In</a>
+           <a href="Signup.html" id="su" class="guest-only" aria-haspopup="dialog" aria-controls="signupChoiceModal">Sign Up</a>
+           <div class="notif-wrap">
+               <a href="Welcome.html#notifications" id="navNotifications" class="nav-notif-btn" style="display:none;" title="Notification" aria-label="View your notifications" onclick="toggleNotifications(event)">
+                   <i class="fa-regular fa-bell"></i>
+                   <span id="notifBellBadge" class="notif-bell-badge">0</span>
+                   <span class="nav-notif-label">Notification</span>
+               </a>
+           </div>
+           <a href="Welcome.html" id="portfolioBtn" class="user-only" hidden title="Open your portfolio" aria-label="Open your portfolio">
+               <img id="portfolioAvatar" class="portfolio-avatar" src="no profile.jpg" alt="">
+               <span id="portfolioRoleIcon" class="portfolio-role-icon" hidden aria-hidden="true">
+                   <i class="fa-solid fa-user-shield"></i>
+               </span>
+               <span class="portfolio-id">
+                   <span id="portfolioName" class="portfolio-name">Portfolio</span>
+                   <span class="portfolio-sub">Portfolio</span>
+               </span>
+           </a>
+           <div id="notificationPanel" class="notif-panel" role="dialog" aria-label="Notifications">
+               <div class="notif-panel-head">
+                   <span class="notif-panel-title"><i class="fa-regular fa-bell"></i> Notifications</span>
+                   <button type="button" id="markAllNotifReadBtn" class="notif-mark-read" disabled>
+                       <i class="fa-solid fa-check-double"></i> Mark all read
+                   </button>
+               </div>
+               <div id="notificationContainer" class="notification-container">
+                   <div class="no-activity-msg">Loading notifications...</div>
+               </div>
+           </div>
+        </div>
+    </nav>
+
+    <script>
+        (function () {
+            const role = getCachedRole();
+            if (role === 'teacher' || role === 'parent' || role === 'admin') {
+                document.getElementById('portfolioBtn').href = loginDestForRole(role);
+                document.body.classList.add(role === 'admin' ? 'admin-view' : `${role}-view`);
+            }
+            if (role === 'parent') {
+                const avatarEl = document.getElementById('portfolioAvatar');
+                const roleIconEl = document.getElementById('portfolioRoleIcon');
+                if (avatarEl) avatarEl.hidden = true;
+                if (roleIconEl) roleIconEl.hidden = false;
+            }
+            if (role === 'student') {
+                const bell = document.getElementById('navNotifications');
+                if (bell) bell.style.display = '';
+            }
+        })();
+    </script>
+
+    <section class="body">
+        <div class="parent">
+            <div class="gp1" id="aboutHeroCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="indexAboutOverlay" aria-label="Open About the CFSI Student Portfolio">
+                <div class="gpt">
+                    <h2 id="gpt1">Welcome to the</h2>
+                    <h2 id="gpt2"><b>Student Portfolio</b></h2>
+                    <p class="gp1-hint">Click to read about this portfolio <i class="fa-solid fa-arrow-right"></i></p>
+                </div>
+            </div>
+
+            <div class="gp2">
+                <h2 id="sas">SEARCH A LEARNER</h2>
+                <div id="ictbt">    
+                    <span id="icon"><i class="fa-solid fa-user-graduate"></i></span>
+                    <input type="text" id="searchfield" placeholder="Name, subject, or skill...">
+                    <button id="sbtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About overlay: opens from the hero card without leaving the page -->
+    <div id="indexAboutOverlay" class="idx-about-overlay" aria-hidden="true">
+        <div class="idx-about-panel" role="dialog" aria-modal="true" aria-labelledby="indexAboutTitle">
+            <div class="idx-about-head">
+                <div>
+                    <h2 id="indexAboutTitle"><i class="fa-solid fa-circle-info"></i> About the CFSI Student Portfolio</h2>
+                    <p>An online academic hub where Senior High School Fatimanians build profiles and showcase their best work.</p>
+                </div>
+                <button type="button" id="indexAboutClose" class="idx-about-close" aria-label="Close About">&times;</button>
+            </div>
+
+            <div class="idx-about-body">
+                <div class="idx-about-grid">
+                    <section class="idx-about-card">
+                        <h3><i class="fa-solid fa-laptop-file"></i> What Is It?</h3>
+                        <p>The <strong>CFSI Student Portfolio</strong> is a dedicated digital space made for Senior High School students of Children of Fatima School, Inc. Here, learners can create a profile, upload their best projects, and share them with the school community so their hard work doesn't stay buried in notebooks and folders.</p>
+                    </section>
+
+                    <section class="idx-about-card">
+                        <h3><i class="fa-solid fa-users"></i> Who It&rsquo;s For</h3>
+                        <p>Designed primarily for current <strong>Grades 11 and 12 students</strong> to document their academic journey, as well as <strong>teachers and advisers</strong> reviewing student output, and parents or visitors celebrating Fatimanian excellence.</p>
+                    </section>
+                </div>
+
+                <div class="idx-about-grid three">
+                    <section class="idx-about-card">
+                        <h3><i class="fa-solid fa-bullseye"></i> Why It Exists</h3>
+                        <ul>
+                            <li><i class="fa-solid fa-check"></i> Gives students a single place to organize and present projects, photos, documents, and videos.</li>
+                            <li><i class="fa-solid fa-check"></i> Highlights skills and growth over time for college applications, scholarships, and future careers.</li>
+                            <li><i class="fa-solid fa-check"></i> Inspires students to take pride in their work and learn from peers.</li>
+                        </ul>
+                    </section>
+
+                    <section class="idx-about-card">
+                        <h3><i class="fa-solid fa-wand-magic-sparkles"></i> Key Features</h3>
+                        <ul>
+                            <li><i class="fa-solid fa-check"></i> Register using your LRN, grade level, and section.</li>
+                            <li><i class="fa-solid fa-check"></i> Customize your student profile with personal details and photo.</li>
+                            <li><i class="fa-solid fa-check"></i> Upload photos, PDFs, videos, documents, and web links.</li>
+                            <li><i class="fa-solid fa-check"></i> Browse, search, filter, and rate works in the Community Showcase.</li>
+                            <li><i class="fa-solid fa-check"></i> Search for fellow learners directly from the home page.</li>
+                        </ul>
+                    </section>
+
+                    <section class="idx-about-card">
+                        <h3><i class="fa-solid fa-route"></i> How It Works</h3>
+                        <ol>
+                            <li><strong>Sign Up:</strong> Create an account using your official CFSI school details.</li>
+                            <li><strong>Upload Projects:</strong> Add your outputs, descriptions, and #tags to your portfolio.</li>
+                            <li><strong>Share &amp; Inspire:</strong> Publish your works to the Community Showcase for classmates and teachers to view.</li>
+                        </ol>
+                    </section>
+                </div>
+
+                <section class="idx-about-card">
+                    <h3><i class="fa-solid fa-school"></i> About Children of Fatima School, Inc.</h3>
+                    <p>Children of Fatima School, Inc. was founded and established in <strong>October 1995</strong> by <strong>Ma. Presentacion G. Pineda</strong> and <strong>Wilfredo R. Jesalva</strong> (who became its first principal), with the support of <strong>Mr. Alejandro F. Pineda</strong> and <strong>Mrs. Victoria G. Pineda</strong>. The school officially opened its doors and began classes in <strong>June 1996</strong>.</p>
+
+                    <div class="idx-about-pvm">
+                        <div class="idx-about-box">
+                            <h4><i class="fa-solid fa-compass"></i> PHILOSOPHY</h4>
+                            <p>A non-sectarian institution intending to strengthen the values and characters of learners to be a better catalyst of society by loving God in serving others.</p>
+                        </div>
+
+                        <div class="idx-about-box">
+                            <h4><i class="fa-solid fa-eye"></i> VISION</h4>
+                            <p>CFSI envisions learners whose values and competencies enable them to realize and utilize their full potential which may contribute to the furtherance of the quality of life in their respective communities and in the wider circle of society.</p>
+                        </div>
+
+                        <div class="idx-about-box full">
+                            <h4><i class="fa-solid fa-flag"></i> MISSION</h4>
+                            <p>The academic community of CFSI commits themselves to protect and promote the right of every learner to quality and complete basic education where:</p>
+                            <ul>
+                                <li><i class="fa-solid fa-angle-right"></i> Learners are provided with a safe and motivating environment;</li>
+                                <li><i class="fa-solid fa-angle-right"></i> Teachers facilitate learning and constantly nurture every Fatimanian;</li>
+                                <li><i class="fa-solid fa-angle-right"></i> Administrators, staff, and stakeholders share responsibilities to ensure a supportive environment for effective learning to happen and develop life-long learners.</li>
+                            </ul>
+                        </div>
+
+                        <div class="idx-about-box full">
+                            <h4><i class="fa-solid fa-list-check"></i> GOALS AND OBJECTIVES</h4>
+                            <p>CFSI will deliver continuous, quality, yet affordable education despite setbacks experienced by educational institutions and apply flexibility relative to the capacity of the learners to engage in learning for the development of one's values and character in serving God by serving others. For this school year, the institution intends to:</p>
+                            <ul>
+                                <li><i class="fa-solid fa-angle-right"></i> Strategize avenues to meet the capability of learners in the delivery of learning to provide educational opportunities without compromising safety;</li>
+                                <li><i class="fa-solid fa-angle-right"></i> Create partnerships within and among stakeholders and establish affiliations that serve as a support system for distance learning; and</li>
+                                <li><i class="fa-solid fa-angle-right"></i> Improve the quality of education by consistently reviewing and updating the curriculum relevant to the needs of learners by focusing on the MATATAG curriculum and current landscape of education.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="idx-about-values">
+                        <div class="idx-about-value"><span class="letter">C</span> <span>Commitment to Excellence</span></div>
+                        <div class="idx-about-value"><span class="letter">F</span> <span>Faith in God</span></div>
+                        <div class="idx-about-value"><span class="letter">S</span> <span>Service to Others</span></div>
+                        <div class="idx-about-value"><span class="letter">I</span> <span>Integrity to Oneself</span></div>
+                    </div>
+
+                    <blockquote class="idx-about-quote">&ldquo;We don't just school our learners, we educate them... Fatimanians always apply values.&rdquo;</blockquote>
+                </section>
+
+                <section class="idx-about-card">
+                    <h3><i class="fa-solid fa-code"></i> Project Team &amp; Developers</h3>
+
+                    <div class="idx-about-team">
+                        <div class="idx-about-box">
+                            <h4><i class="fa-solid fa-diagram-project"></i> Management &amp; Coordination</h4>
+                            <p><strong>Project Leader / Lead Researcher:</strong><br>Perez, Aj Lawrence B.</p>
+                            <p><strong>Assistant Project Leader / Vice Leader:</strong><br>Guevarra, Miguel Jed L.</p>
+                        </div>
+
+                        <div class="idx-about-box">
+                            <h4><i class="fa-solid fa-laptop-code"></i> Technical &amp; Development Team</h4>
+                            <p><strong>Lead Developer / Full-Stack Programmer:</strong><br>Perez, Aj Lawrence B.</p>
+                            <p><strong>UI/UX Designer &amp; Front-End Lead:</strong><br>Perez, Aj Lawrence B.</p>
+                            <p><strong>Database Administrator / Backend Support:</strong><br>Perez, Aj Lawrence B.</p>
+                        </div>
+
+                        <div class="idx-about-box">
+                            <h4><i class="fa-solid fa-file-lines"></i> Research &amp; Documentation Team</h4>
+                            <p><strong>Lead Documenter / Manuscript Writer:</strong><br>Delos Reyes, Jheymielhyn P. &bull; Cabasig, Razhel Allie E. &bull; Cordova, Hannah N.</p>
+                            <p><strong>Data Analyst &amp; Testing Lead:</strong><br>Ramos, Dustin P. &bull; Alimurong, Aries N. &bull; Babadilla, Erica C. &bull; Dizon, Marcus C.</p>
+                            <p><strong>Documentation:</strong><br>Selda, Edhison Carl B. &bull; Cahano, Christian &bull; Gonzales, Jasper John L. &bull; Valenzuela, Kino E.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="idx-about-badge"><i class="fa-solid fa-graduation-cap"></i> Developed as a Practical Research / III Project &bull; School Year 2026&ndash;2027</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Featured Student Works Section -->
+    <section class="featured-works-section">
+        <h2 id="title1">FEATURED STUDENT PORTFOLIO</h2>
+        <div id="featuredWorksGrid" class="featured-works-grid">
+            <!-- Consolidated student card loads here -->
+        </div>
+    </section>
+
+    <footer class="footer">
+        <p>&copy; 2026 Children of Fatima School, Inc. - Student Portal & Academic Hub</p>
+    </footer>
+
+    <!-- Interactive Rating & Cross-Subject Portfolio Modal -->
+    <div id="indexImagePreviewModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); justify-content:center; align-items:center; z-index:1000; flex-direction:column; padding:20px;">
+        <div style="position:relative; width:90%; max-width:620px; max-height:85vh; background:white; border-radius:12px; padding:20px; display:flex; flex-direction:column; align-items:center; box-shadow:0 4px 25px rgba(0,0,0,0.6); overflow-y:auto;">
+            <button onclick="closeIndexPreviewModal()" style="position:absolute; top:15px; right:15px; background:transparent; color:#0B2545; border:none; font-size:24px; cursor:pointer;" title="Close Preview">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h3 id="modalStudentName" style="margin:0 0 6px 0; font-family:'Poppins', sans-serif; color:#0B2545; font-size:18px;">Student Featured Works</h3>
+            <div id="modalSubjectBadges" style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:14px;"></div>
+            
+            <!-- List of Projects with Accumulating Star Ratings -->
+            <div id="modalProjectsList" style="display:flex; flex-direction:column; gap:15px; width:100%;"></div>
+
+            <a id="modalFullPortfolioLink" href="Community.html" style="margin-top:16px; background:#0c5cbe; color:white; padding:10px 18px; border-radius:10px; font-family:'Poppins',sans-serif; font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:8px;">
+                <i class="fa-solid fa-layer-group"></i> Open Full Cross-Subject Portfolio
+            </a>
+        </div>
+    </div>
+
+    <!-- Full-size featured project image viewer -->
+    <div id="indexFullImageViewer" style="display:none; position:fixed; inset:0; z-index:1200; background:rgba(5,15,30,0.92); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:20px;" onclick="if (event.target === this) closeIndexFullImage()" role="dialog" aria-modal="true" aria-label="Featured project full view">
+        <button type="button" onclick="closeIndexFullImage()" aria-label="Close" style="position:fixed; top:16px; right:18px; z-index:1201; width:44px; height:44px; display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,0.25); border-radius:50%; background:rgba(255,255,255,0.12); color:#fff; font-size:24px; line-height:1; cursor:pointer;">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <img id="indexFullImage" src="" alt="Featured project full view" style="max-width:94vw; max-height:88vh; width:auto; height:auto; object-fit:contain; border-radius:12px; background:#0b2545; box-shadow:0 24px 60px rgba(0,0,0,0.5);">
+    </div>
+
+    <!-- Sign Up Role Choice Modal -->
+    <div id="signupChoiceModal" class="signup-choice-backdrop" role="dialog" aria-modal="true" aria-labelledby="signupChoiceTitle">
+        <div class="signup-choice-card">
+            <div class="signup-choice-head">
+                <h2 id="signupChoiceTitle">Create an Account</h2>
+                <button type="button" class="signup-choice-close" onclick="closeSignupChoice()" aria-label="Close">&times;</button>
+            </div>
+            <p class="signup-choice-sub">Who is signing up?</p>
+
+            <div class="signup-choice-options">
+                <a class="signup-choice-option" href="Signup.html">
+                    <span class="signup-choice-icon"><i class="fa-solid fa-user-graduate"></i></span>
+                    <span class="signup-choice-text">
+                        <strong>Student</strong>
+                        <span>Build your portfolio, upload projects, and get rated</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right signup-choice-arrow"></i>
+                </a>
+
+                <a class="signup-choice-option" href="ParentSignup.html">
+                    <span class="signup-choice-icon parent"><i class="fa-solid fa-user-shield"></i></span>
+                    <span class="signup-choice-text">
+                        <strong>Parent</strong>
+                        <span>View your child&rsquo;s work after they approve your request</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right signup-choice-arrow"></i>
+                </a>
+
+                <a class="signup-choice-option" href="TeacherSignup.html">
+                    <span class="signup-choice-icon teacher"><i class="fa-solid fa-chalkboard-user"></i></span>
+                    <span class="signup-choice-text">
+                        <strong>Teacher</strong>
+                        <span>Rate student projects and leave comments</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right signup-choice-arrow"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    let me = null;
+    let students = [];
+
+    async function renderAuthButtons() {
+        const user = await getUser();
+        me = user || null;
+        const on = !!user;
+        const profile = on ? await getMyProfile() : null;
+        if (on && !profile) {
+            redirectToProfileError();
+            return false;
+        }
+
+        const role = profile?.role || 'student';
+        const parentView = on && role === 'parent';
+        const teacherView = on && role === 'teacher';
+        const adminView = on && role === 'admin';
+
+        document.body.classList.toggle('guest', !on);
+        document.body.classList.toggle('parent-view', parentView);
+        document.body.classList.toggle('teacher-view', teacherView);
+        document.body.classList.toggle('admin-view', adminView);
+        document.querySelectorAll('.guest-only').forEach(el => { el.hidden = on; });
+        document.querySelectorAll('.user-only').forEach(el => { el.hidden = !on; });
+        const notifBell = document.getElementById('navNotifications');
+        if (notifBell) notifBell.style.display = (on && role === 'student') ? '' : 'none';
+        document.getElementById('portfolioBtn').href = loginDestForRole(role);
+        if (on) renderPortfolioIdentity(profile, user);
+        renderHomeHero(on);
+        return on && !parentView && !teacherView && !adminView;
+    }
+
+    function renderHomeHero(isLoggedIn) {
+        const lead = document.getElementById('gpt1');
+        const main = document.getElementById('gpt2');
+        if (!lead || !main) return;
+
+        if (isLoggedIn) {
+            lead.textContent = 'Rate in';
+            main.innerHTML = '<b>Student Project Portfolio</b>';
+        } else {
+            lead.textContent = 'Welcome to the';
+            main.innerHTML = '<b>Student Portfolio</b>';
+        }
+    }
+
+    function renderPortfolioIdentity(profile, user) {
+        const btn = document.getElementById('portfolioBtn');
+        const nameEl = document.getElementById('portfolioName');
+        const avatarEl = document.getElementById('portfolioAvatar');
+        const roleIconEl = document.getElementById('portfolioRoleIcon');
+        if (!btn || !nameEl || !avatarEl) return;
+
+        const fullName = nameWithMiddleInitial(profile?.fname, profile?.mname, profile?.lname);
+        nameEl.textContent = fullName || profile?.email || user?.email || 'My Account';
+
+        const isParent = profile?.role === 'parent';
+        avatarEl.hidden = isParent;
+        if (roleIconEl) roleIconEl.hidden = !isParent;
+
+        if (!isParent) {
+            avatarEl.onerror = () => {
+                avatarEl.onerror = null;
+                avatarEl.src = 'no profile.jpg';
+            };
+            avatarEl.src = safeUrl(profile?.avatar_url) || 'no profile.jpg';
+        }
+
+        const label = fullName ? `Open ${fullName}'s portfolio` : 'Open your portfolio';
+        btn.title = label;
+        btn.setAttribute('aria-label', label);
+    }
+
+    /* --- Hero card opens the About content in place --- */
+    const indexAboutOverlay = document.getElementById('indexAboutOverlay');
+    const indexAboutCloseBtn = document.getElementById('indexAboutClose');
+    const aboutHeroCard = document.getElementById('aboutHeroCard');
+    let indexAboutLastFocus = null;
+
+    function isIndexAboutOpen() {
+        return !!indexAboutOverlay && indexAboutOverlay.classList.contains('is-open');
+    }
+
+    function openIndexAbout() {
+        if (!indexAboutOverlay || isIndexAboutOpen()) return;
+        indexAboutLastFocus = document.activeElement;
+        indexAboutOverlay.classList.add('is-open');
+        indexAboutOverlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        const body = indexAboutOverlay.querySelector('.idx-about-body');
+        if (body) body.scrollTop = 0;
+        if (indexAboutCloseBtn) indexAboutCloseBtn.focus();
+    }
+
+    function closeIndexAbout() {
+        if (!isIndexAboutOpen()) return;
+        indexAboutOverlay.classList.remove('is-open');
+        indexAboutOverlay.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        if (indexAboutLastFocus && typeof indexAboutLastFocus.focus === 'function') {
+            indexAboutLastFocus.focus();
+        }
+        indexAboutLastFocus = null;
+    }
+
+    if (aboutHeroCard) {
+        aboutHeroCard.addEventListener('click', openIndexAbout);
+        aboutHeroCard.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                e.preventDefault();
+                openIndexAbout();
+            }
+        });
+    }
+
+    if (indexAboutOverlay) {
+        indexAboutOverlay.addEventListener('click', (e) => {
+            if (e.target === indexAboutOverlay) closeIndexAbout();
+        });
+    }
+
+    if (indexAboutCloseBtn) indexAboutCloseBtn.addEventListener('click', closeIndexAbout);
+
+    const signupChoiceModal = document.getElementById('signupChoiceModal');
+
+    document.getElementById('su').addEventListener('click', (e) => {
+        e.preventDefault();
+        signupChoiceModal.classList.add('open');
+    });
+
+    function closeSignupChoice() {
+        signupChoiceModal.classList.remove('open');
+    }
+
+    signupChoiceModal.addEventListener('click', (e) => {
+        if (e.target === signupChoiceModal) closeSignupChoice();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (document.getElementById('indexFullImageViewer').style.display === 'flex') {
+            closeIndexFullImage();
+            return;
+        }
+        if (isIndexAboutOpen()) {
+            closeIndexAbout();
+            return;
+        }
+        closeSignupChoice();
+    });
+
+    window.addEventListener('pageshow', () => {
+        renderAuthButtons().catch(error => {
+            console.error('Could not refresh authentication state:', error);
+            window.location.replace('login.html');
+        });
+    });
+    window.addEventListener('DOMContentLoaded', async () => {
+        try {
+            if (await renderAuthButtons()) {
+                loadFeatured().catch(error => {
+                    console.error('Could not load featured works:', error);
+                    const grid = document.getElementById('featuredWorksGrid');
+                    if (grid) grid.innerHTML = '<div class="no-featured-msg">Could not load featured works right now.</div>';
+                });
+            }
+        } catch (error) {
+            console.error('Could not initialize the landing page:', error);
+            window.location.replace('login.html');
+        }
+    });
+
+    document.getElementById('sbtn').addEventListener('click', () => filterIndexStudents());
+    document.getElementById('searchfield').addEventListener('input', () => filterIndexStudents());
+
+    function filterIndexStudents() {
+        const q = document.getElementById('searchfield').value.trim().toLowerCase();
+        const filtered = !q ? students : students.filter(s =>
+            s.name.toLowerCase().includes(q) ||
+            s.subjects.some(sub => sub.toLowerCase().includes(q)) ||
+            s.skills.some(sk => sk.toLowerCase().includes(q)) ||
+            s.works.some(w => w.caption.toLowerCase().includes(q))
+        );
+        renderStudentCards(filtered);
+    }
+
+    /* Keeps troll/joke or bullying captions off the public landing page,
+       including works saved before the safety filter existed. */
+    function isDisplayableWork(work) {
+        if (!work) return true;
+        if (work.safetyOverride === true) return true;
+        if (typeof isPublicDisplayAllowed !== 'function') return true;
+        return isPublicDisplayAllowed(work.title || '')
+            && isPublicDisplayAllowed(work.desc || '');
+    }
+
+    async function loadFeatured() {
+        const grid = document.getElementById('featuredWorksGrid');
+        grid.innerHTML = '<div class="no-featured-msg">Loading cross-subject student portfolios...</div>';
+        me = await getUser();
+
+        const [fRes, pRes, rRes, projRes] = await Promise.all([
+            sb.from('featured').select('user_id, slot, image_url, caption').order('slot'),
+            sb.from('public_profiles').select('id, fname, lname, avatar_url'),
+            sb.from('featured_ratings').select('rater_id, owner_id, slot, score'),
+            sb.from('projects').select('*').eq('is_public', true)
+        ]);
+
+        if (fRes.error) {
+            grid.innerHTML = '<div class="no-featured-msg">Could not load featured works right now.</div>';
+            return;
+        }
+
+        if (pRes.error) console.warn('Could not load featured student profiles:', pRes.error);
+        if (rRes.error) console.warn('Could not load featured ratings:', rRes.error);
+        if (projRes.error) console.warn('Could not load public featured projects:', projRes.error);
+
+        const profiles = {};
+        (pRes.data || []).forEach(p => { profiles[p.id] = p; });
+        const ratings = rRes.data || [];
+        const publicProjects = (projRes.data || []).map(mapProject).filter(isDisplayableWork);
+
+        const byUser = {};
+        fRes.data
+            .filter(row => isDisplayableWork({ title: row.caption || '', safetyOverride: row.safety_override === true }))
+            .forEach(row => {
+            const p = profiles[row.user_id] || {};
+            if (!byUser[row.user_id]) {
+                const userProjs = publicProjects.filter(x => x.authorId === row.user_id);
+                const subjs = Array.from(new Set(userProjs.map(x => x.subject)));
+                byUser[row.user_id] = {
+                    id: row.user_id,
+                    name: `${p.fname || ''} ${p.lname || ''}`.trim() || 'CFSI Student',
+                    avatar: safeUrl(p.avatar_url) || 'no profile.jpg',
+                    subjects: subjs.length ? subjs : ['Coding & ICT'],
+                    skills: Array.from(new Set(userProjs.flatMap(x => x.skills || []))),
+                    totalPublicWorks: userProjs.length,
+                    works: []
+                };
+            }
+            const rs = ratings.filter(x => x.owner_id === row.user_id && x.slot === row.slot);
+            const mine = me ? ((rs.find(x => x.rater_id === me.id) || {}).score || 0) : 0;
+            byUser[row.user_id].works.push({
+                slot: row.slot,
+                img: safeUrl(row.image_url),
+                caption: row.caption || `Project ${row.slot}`,
+                count: rs.length,
+                sum: rs.reduce((a, x) => a + x.score, 0),
+                mine
+            });
+        });
+
+        students = Object.values(byUser);
+        renderStudentCards(students);
+    }
+
+    function renderStudentCards(list) {
+        const grid = document.getElementById('featuredWorksGrid');
+        if (list.length === 0) {
+            grid.innerHTML = '<div class="no-featured-msg">No matching student portfolios found.</div>';
+            return;
+        }
+
+        grid.innerHTML = '';
+        list.forEach((s) => {
+            const realIndex = students.findIndex(x => x.id === s.id);
+            const totalCount = s.works.reduce((a, w) => a + w.count, 0);
+            const totalSum = s.works.reduce((a, w) => a + w.sum, 0);
+            const avg = totalCount ? (totalSum / totalCount).toFixed(1) : '0.0';
+            const subjectSummary = s.subjects.slice(0, 2).join(' • ') + (s.subjects.length > 2 ? ` +${s.subjects.length - 2}` : '');
+
+            const card = document.createElement('div');
+            card.className = 'featured-project-card';
+            card.onclick = () => openIndexPreviewModal(realIndex);
+            card.innerHTML = `
+                <div class="featured-card-img-wrapper">
+                    <img src="${esc(s.works[0].img)}" alt="Student Project Preview" class="featured-card-img">
+                    <div class="project-count-badge">${s.subjects.length} Subject${s.subjects.length > 1 ? 's' : ''}</div>
+                </div>
+                <div class="featured-card-info">
+                    <div class="featured-author-row">
+                        <img src="${esc(s.avatar)}" class="mini-avatar" alt="Avatar">
+                        <p class="featured-card-caption">${esc(s.name)}</p>
+                    </div>
+                    <div style="font-size:10px; font-weight:600; color:#0c5cbe; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                        ${esc(subjectSummary)}
+                    </div>
+                    <div class="featured-card-stars">
+                        <i class="fa-solid fa-star" style="color: #f59e0b;"></i>
+                        <span style="font-size:12px; font-weight:600; color:#0B2545;">${avg} (${totalCount} rating${totalCount === 1 ? '' : 's'})</span>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function openIndexPreviewModal(i) {
+        const s = students[i];
+        if (!s) return;
+        document.getElementById('modalStudentName').innerText = `${s.name}'s Cross-Subject Portfolio`;
+        document.getElementById('modalSubjectBadges').innerHTML = s.subjects.map(sub =>
+            `<span style="font-size:11px; font-weight:600; background:#eff6ff; color:#0B2545; border:1px solid #bfdbfe; padding:3px 9px; border-radius:999px;">${esc(sub)}</span>`
+        ).join('');
+        document.getElementById('modalFullPortfolioLink').href = `Community.html?student=${encodeURIComponent(s.id)}`;
+        renderModalProjectsList(s);
+        document.getElementById('indexImagePreviewModal').style.display = 'flex';
+    }
+
+    function renderModalProjectsList(student) {
+        const listContainer = document.getElementById('modalProjectsList');
+        listContainer.innerHTML = '';
+
+        student.works.forEach(w => {
+            const avg = w.count ? w.sum / w.count : 0;
+            let starsHtml = '';
+            for (let n = 1; n <= 5; n++) {
+                const filled = n <= (w.mine || Math.round(avg));
+                starsHtml += `<i class="${filled ? 'fa-solid is-on' : 'fa-regular'} fa-star rating-star" style="color:${filled ? '#f59e0b' : '#cbd5e1'}; cursor:pointer; transition: transform 0.15s;" onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'" onclick="setProjectRating('${student.id}', ${w.slot}, ${n})" title="Rate ${n} star(s)"></i>`;
+            }
+
+            const summary = w.count
+                ? `Average: <strong>${avg.toFixed(1)}</strong> / 5 (${w.count} rating${w.count === 1 ? '' : 's'})${w.mine ? ` &middot; You rated ${w.mine}` : ''}`
+                : 'No rating yet - click a star to rate!';
+
+            const itemDiv = document.createElement('div');
+            itemDiv.style.cssText = "display:flex; gap:15px; background:#f8fafc; border:1px solid #e2e8f0; padding:12px; border-radius:8px; align-items:center;";
+            itemDiv.innerHTML = `
+                <img src="${esc(w.img)}" title="Click to view full size" onclick="openIndexFullImage(this.src)" style="width:110px; height:90px; object-fit:cover; border-radius:6px; cursor:zoom-in; transition:opacity 0.15s;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
+                <div style="display:flex; flex-direction:column; gap:5px; flex-grow:1;">
+                    <span style="font-weight:600; font-family:'Poppins',sans-serif; font-size:14px; color:#0B2545;">${esc(w.caption)}</span>
+                    <div style="display:flex; gap:6px; font-size:18px;">${starsHtml}</div>
+                    <span style="font-size:11px; color:#475569;">${summary}</span>
+                </div>
+            `;
+            listContainer.appendChild(itemDiv);
+        });
+    }
+
+    async function setProjectRating(ownerId, slot, score) {
+        if (!me) { alert('Please log in to rate student works.'); return; }
+        if (me.id === ownerId) { alert("You can't rate your own work."); return; }
+
+        try {
+            const { error } = await sb.from('featured_ratings')
+                .upsert({ rater_id: me.id, owner_id: ownerId, slot, score });
+            if (error) throw error;
+
+            await loadFeatured();
+            const s = students.find(x => x.id === ownerId);
+            if (s) renderModalProjectsList(s);
+        } catch (error) {
+            console.warn('Could not save or refresh the featured rating:', error);
+            alert('Could not save or refresh your rating. Please try again.');
+        }
+    }
+
+    function closeIndexPreviewModal() {
+        document.getElementById('indexImagePreviewModal').style.display = 'none';
+    }
+
+    function openIndexFullImage(src) {
+        if (!src) return;
+        document.getElementById('indexFullImage').src = src;
+        document.getElementById('indexFullImageViewer').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeIndexFullImage() {
+        document.getElementById('indexFullImageViewer').style.display = 'none';
+        document.body.style.overflow = '';
+    }
+</script>
+</body>
+</html>

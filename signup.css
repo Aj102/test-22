@@ -1,0 +1,277 @@
+/* Import modern font styles from Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap');
+
+body {
+    background-image: url('Starting\ bg.jpg');
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+}
+
+#form1 {
+    background-color: #F7F0DD;
+    padding: 35px 40px;
+    border-radius: 20px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    max-width: 750px;
+}
+
+/* Header */
+#header {
+    border-bottom: solid 1px #a19986b4;
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+}
+
+p {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: #333333;
+    margin: 6px 0;
+}
+
+#emailHint.email-hint-error {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+.student-registration-note {
+    margin: 4px 0 12px !important;
+    color: var(--text-soft, #475569) !important;
+    font-size: 12.5px !important;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.student-registration-note.is-closed {
+    color: #b45309 !important;
+}
+
+.student-registration-note.is-error,
+#studentInviteHint.email-hint-error {
+    color: #dc2626 !important;
+    font-weight: 600;
+}
+
+.student-invite-field[hidden] {
+    display: none;
+}
+
+#studentInviteCode {
+    text-transform: uppercase;
+}
+
+#studentInviteHint {
+    margin-top: -2px !important;
+    color: var(--text-soft, #475569) !important;
+    font-size: 12px !important;
+    line-height: 1.5;
+}
+
+html[data-mode="dark"] body.page-signup #studentRegistrationNote.is-closed {
+    color: #fbbf24 !important;
+}
+
+html[data-mode="dark"] body.page-signup #studentRegistrationNote.is-error,
+html[data-mode="dark"] body.page-signup #studentInviteHint.email-hint-error {
+    color: #fca5a5 !important;
+}
+
+h1 {
+    font-family: 'Poppins', sans-serif;
+    font-size: 24px;
+    color: #0B2545;
+    margin: 0 0 8px 0;
+}
+
+#lpa {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 15px;
+}
+
+.line {
+    height: 6px;
+    width: 45%;
+    border-radius: 20px;
+}
+
+#blue {
+    background-color: #1360AB;
+}
+
+#gray {
+    background-color: lightgray;
+}
+
+#PISA {
+    display: flex;
+    gap: 40px;
+}
+
+/* Personal Info & School Account Sections */
+#PI, #SA {
+    font-family: 'Inter', sans-serif;
+    flex: 1;
+}
+
+#Pinfo, #sad {
+    font-family: 'Poppins', sans-serif;
+    font-size: 16px;
+    color: #0B2545;
+    margin-top: 0;
+    margin-bottom: 12px;
+}
+
+/* Input Fields & Select Dropdowns Styling */
+input[type="text"], 
+input[type="email"],
+input[type="date"], 
+input[type="password"], 
+select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: solid #ccc 1px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    background-color: #ffffff;
+    margin-bottom: 10px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input:focus, select:focus {
+    border-color: #1360AB;
+    outline: none;
+    box-shadow: 0 0 5px rgba(19, 96, 171, 0.3);
+}
+
+/* Gender selection (matches the parent and teacher sign-ups) */
+#PI .signup-gender {
+    min-width: 0;
+    margin: 12px 0 14px;
+}
+
+#PI .signup-gender-title {
+    display: block;
+    margin-bottom: 6px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink, #0B2545);
+}
+
+#PI .signup-gender-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+}
+
+#PI .signup-gender label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    margin: 0;
+    padding: 7px 12px;
+    border: 1px solid var(--border, #cbd5e1);
+    border-radius: 8px;
+    background: var(--surface-2, #f8fafc);
+    color: var(--text, #0f172a);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+#PI .signup-gender label:hover {
+    border-color: var(--brand, #1360AB);
+}
+
+#PI .signup-gender input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--brand, #1360AB);
+    flex: 0 0 auto;
+}
+
+/* Buttons */
+#btn {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin-top: 20px;
+    border-top: solid 1px #a19986b4;
+    padding-top: 20px;
+}
+
+#mainbtn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    background-color: #0B2545;
+    border: none;
+    cursor: pointer;
+    transition: background-color 200ms ease;
+    text-decoration: none;
+    color: white;
+    font-family: 'Poppins', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-align: center;
+}
+
+#mainbtn:hover {
+    background-color: #1360AB;
+}
+
+#btn1 {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Inter', sans-serif;
+    margin-top: 12px;
+}
+
+#btn1 > a {
+    margin-left: 5px;
+    color: #1360AB;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+#btn1 > a:hover {
+    text-decoration: underline;
+}
+
+.signup-switch {
+    width: 100%;
+    text-align: center;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    color: var(--text-soft);
+    margin: 10px 0 0 0;
+}
+
+.signup-switch a {
+    color: var(--brand);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.signup-switch a:hover {
+    text-decoration: underline;
+}

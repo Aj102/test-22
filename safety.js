@@ -1,0 +1,1981 @@
+/* =====================================================
+   CFSI Student Portfolio - Bilingual Safety & Anti-Troll Engine
+   Scans text, URLs, names, comments, and files BEFORE submission:
+   - Local bilingual filter (English, Filipino / Tagalog / Bisaya / Taglish):
+     * Profanity, vulgarities, slurs, bullying, threats, NSFW/adult content
+     * Unsafe, prank, IP-logger, and adult URLs
+     * Trolls, jokes, Pinoy & English memes/brainrot, casual photo banter,
+       and keyboard-smash / gibberish on academic uploads
+   - Remote moderation via Supabase Edge Function "moderate-upload"
+     for images, video frames, PDFs, DOCX, and text documents.
+   - Web originality check via Supabase Edge Function "check-plagiarism"
+     for project titles, descriptions, reflections, and readable documents.
+   ===================================================== */
+
+const SAFETY_FUNCTION = 'moderate-upload';
+const PLAGIARISM_FUNCTION = 'check-plagiarism';
+const PLAGIARISM_MIN_CHARS = 120;
+const PLAGIARISM_MAX_CHARS = 6000;
+const SAFETY_MAX_IMAGES = 3;
+const SAFETY_MAX_VIDEO_FRAMES = 4;
+const SAFETY_MAX_TEXT = 6000;
+const SAFETY_IMAGE_MAX_SIDE = 1024;
+const SAFETY_VIDEO_MAX_SIDE = 720;
+
+let __safetyPdfPromise = null;
+let __safetyZipPromise = null;
+let __safetyModal = null;
+let __academicModal = null;
+let __integrityModal = null;
+
+/* ---------- lazy third-party loaders (only when needed) ---------- */
+function loadExternalScript(src) {
+    return new Promise((resolve, reject) => {
+        const existing = document.querySelector(`script[src="${src}"]`);
+        if (existing) {
+            if (existing.dataset.loaded === '1') return resolve();
+            existing.addEventListener('load', () => resolve());
+            existing.addEventListener('error', () => reject(new Error('Failed to load ' + src)));
+            return;
+        }
+
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = () => { script.dataset.loaded = '1'; resolve(); };
+        script.onerror = () => reject(new Error('Failed to load ' + src));
+        document.head.appendChild(script);
+    });
+}
+
+async function loadPdfJs() {
+    if (!__safetyPdfPromise) {
+        __safetyPdfPromise = (async () => {
+            await loadExternalScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+            if (!window.pdfjsLib) throw new Error('pdf.js did not load');
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+            return window.pdfjsLib;
+        })().catch(err => {
+            __safetyPdfPromise = null;
+            throw err;
+        });
+    }
+    return __safetyPdfPromise;
+}
+
+async function loadJSZip() {
+    if (!__safetyZipPromise) {
+        __safetyZipPromise = (async () => {
+            await loadExternalScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+            if (!window.JSZip) throw new Error('JSZip did not load');
+            return window.JSZip;
+        })().catch(err => {
+            __safetyZipPromise = null;
+            throw err;
+        });
+    }
+    return __safetyZipPromise;
+}
+
+/* ---------- image helpers ---------- */
+function loadImageElement(url) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Image could not be read'));
+        img.src = url;
+    });
+}
+
+async function imageToDataUrl(source, maxWidth = SAFETY_IMAGE_MAX_SIDE) {
+    const objectUrl = typeof source === 'string' ? source : URL.createObjectURL(source);
+    try {
+        const img = await loadImageElement(objectUrl);
+        const scale = Math.min(1, maxWidth / (img.naturalWidth || img.width || maxWidth));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+        canvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', 0.72);
+    } finally {
+        if (typeof source !== 'string') URL.revokeObjectURL(objectUrl);
+    }
+}
+
+/* ---------- video frame sampling ---------- */
+function captureVideoFrame(video, time, maxWidth = 960) {
+    return new Promise((resolve, reject) => {
+        const onSeeked = () => {
+            cleanup();
+            try {
+                const scale = Math.min(1, maxWidth / (video.videoWidth || maxWidth));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round((video.videoWidth || maxWidth) * scale));
+                canvas.height = Math.max(1, Math.round((video.videoHeight || maxWidth) * scale));
+                canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL('image/jpeg', 0.7));
+            } catch (err) {
+                reject(err);
+            }
+        };
+        const timer = setTimeout(() => { cleanup(); reject(new Error('Video frame timeout')); }, 6000);
+        function cleanup() {
+            clearTimeout(timer);
+            video.removeEventListener('seeked', onSeeked);
+        }
+        video.addEventListener('seeked', onSeeked);
+        video.currentTime = Math.min(time, Math.max(0, (video.duration || 1) - 0.1));
+    });
+}
+
+async function extractVideoFrames(file, maxFrames = SAFETY_MAX_VIDEO_FRAMES) {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.preload = 'auto';
+    video.playsInline = true;
+
+    const objectUrl = URL.createObjectURL(file);
+    video.src = objectUrl;
+
+    try {
+        await new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error('Video load timeout')), 8000);
+            video.onloadeddata = () => { clearTimeout(timer); resolve(); };
+            video.onerror = () => { clearTimeout(timer); reject(new Error('Video could not be read')); };
+        });
+
+        const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+        const fractions = maxFrames >= 4
+            ? [0.06, 0.32, 0.62, 0.9]
+            : maxFrames === 3
+                ? [0.06, 0.5, 0.9]
+                : maxFrames === 2
+                    ? [0.15, 0.8]
+                    : [0.5];
+        const times = fractions.slice(0, Math.max(1, maxFrames)).map(fraction => {
+            const t = duration ? duration * fraction : 0;
+            return Math.min(t, Math.max(0, (duration || 1) - 0.1));
+        });
+
+        const frames = [];
+        for (const time of times) {
+            try {
+                frames.push(await captureVideoFrame(video, time, SAFETY_VIDEO_MAX_SIDE));
+            } catch {
+                /* skip this frame */
+            }
+        }
+        return { duration, frames };
+    } finally {
+        video.removeAttribute('src');
+        URL.revokeObjectURL(objectUrl);
+    }
+}
+
+/* ---------- document text extraction ---------- */
+const SAFETY_TEXT_EXTENSIONS = /\.(txt|csv|md|json|html?|css|js|jsx|ts|tsx|py|xml|svg|log|sql|ini|yml|yaml)$/i;
+
+async function extractPdfText(file) {
+    const pdfjs = await loadPdfJs();
+    const data = await file.arrayBuffer();
+    const doc = await pdfjs.getDocument({ data, disableAutoFetch: true, isEvalSupported: false }).promise;
+
+    const pages = [];
+    const pageCount = Math.min(doc.numPages, 3);
+    for (let p = 1; p <= pageCount; p++) {
+        const page = await doc.getPage(p);
+        const content = await page.getTextContent();
+        pages.push(content.items.map(item => item.str || '').join(' '));
+        if (pages.join(' ').length > 2500) break;
+    }
+    return pages.join('\n').slice(0, 2500);
+}
+
+async function extractDocxText(file) {
+    const JSZip = await loadJSZip();
+    const zip = await JSZip.loadAsync(file);
+    const entry = zip.file('word/document.xml');
+    if (!entry) return '';
+    const xml = await entry.async('string');
+    const parsed = new DOMParser().parseFromString(xml, 'application/xml');
+    return (parsed.documentElement.textContent || '').replace(/\s+/g, ' ').slice(0, 2500);
+}
+
+/* ---------- payload builder ---------- */
+async function buildSafetyPayload(files, metaText) {
+    const texts = [];
+    const images = [];
+    const videos = [];
+    const meta = String(metaText || '').trim();
+    if (meta) texts.push(meta);
+
+    const allFiles = Array.from(files || []);
+    if (allFiles.length) {
+        texts.push(allFiles.map(f => `File: ${f.name}`).join('\n'));
+    }
+
+    for (const file of allFiles) {
+        const type = file.type || '';
+
+        try {
+            if (images.length < SAFETY_MAX_IMAGES && type.startsWith('image/')) {
+                images.push(await imageToDataUrl(file));
+                continue;
+            }
+
+            if (type.startsWith('video/')) {
+                const sample = await extractVideoFrames(file, SAFETY_MAX_VIDEO_FRAMES);
+                if (sample.frames.length) {
+                    videos.push({
+                        name: file.name,
+                        duration: Math.round(sample.duration || 0),
+                        frames: sample.frames
+                    });
+                } else {
+                    texts.push(`Note: ${file.name} is a video but no frames could be extracted for review.`);
+                }
+                continue;
+            }
+
+            if (/pdf$/i.test(type) || /\.pdf$/i.test(file.name)) {
+                texts.push(await extractPdfText(file));
+                continue;
+            }
+
+            if (/wordprocessingml/i.test(type) || /\.docx$/i.test(file.name)) {
+                texts.push(await extractDocxText(file));
+                continue;
+            }
+
+            if (SAFETY_TEXT_EXTENSIONS.test(file.name) || type.startsWith('text/')) {
+                const raw = await file.slice(0, 20000).text();
+                texts.push(raw.slice(0, 2500));
+                continue;
+            }
+        } catch (err) {
+            console.warn(`Safety AI could not inspect ${file.name}:`, err.message || err);
+        }
+    }
+
+    return {
+        text: texts.filter(Boolean).join('\n').slice(0, SAFETY_MAX_TEXT),
+        images,
+        videos
+    };
+}
+
+/* =====================================================
+   BILINGUAL TEXT NORMALIZATION & SAFETY RULES
+   ===================================================== */
+
+const SAFETY_LEET_MAP = {
+    '0': 'o',
+    '1': 'i',
+    '!': 'i',
+    '3': 'e',
+    '4': 'a',
+    '@': 'a',
+    '$': 's',
+    '5': 's',
+    '7': 't',
+    '8': 'b'
+};
+
+function stripZeroWidthAndDiacritics(raw) {
+    return String(raw || '')
+        .replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '')
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '');
+}
+
+function collapseSpacedLetters(text) {
+    // Joins obfuscated single letters like "g a g o", "p.u.t.a", "b-o-b-o"
+    return text.replace(/(?:^|(?<=\s))([a-z0-9@$!])(?:[\s._*-]+([a-z0-9@$!])){2,}(?=\s|$)/gi, match =>
+        match.replace(/[\s._*-]+/g, '')
+    );
+}
+
+function deobfuscateMixedTokens(text) {
+    // Only converts leetspeak inside tokens that contain letters/symbols like g@g0 or b0b0,
+    // leaving pure numbers like "Grade 11" or "2026" untouched.
+    return text.replace(/[^\s]+/g, token => {
+        if (!/[a-z@$!]/i.test(token)) return token;
+        return token.replace(/[01!34@$578]/g, ch => SAFETY_LEET_MAP[ch] || ch);
+    });
+}
+
+function buildSafetyVariants(rawText) {
+    const cleaned = stripZeroWidthAndDiacritics(rawText).toLowerCase();
+    const spacedCollapsed = collapseSpacedLetters(cleaned);
+    const plain = spacedCollapsed
+        .replace(/[_*`~|]+/g, ' ')
+        .replace(/[-/\\.,;:!?()"'[\]{}]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const deleet = deobfuscateMixedTokens(spacedCollapsed)
+        .replace(/[_*`~|]+/g, ' ')
+        .replace(/[-/\\.,;:!?()"'[\]{}]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    // Collapse repeated letters (3+ -> 1, and 2+ -> 1 for stretched obfuscation like "gagooo" or "bboobboo")
+    const squeezed = deleet.replace(/([a-z])\1+/g, '$1');
+
+    return Array.from(new Set([plain, deleet, squeezed].filter(Boolean)));
+}
+
+function wordBoundaryRegex(body) {
+    return new RegExp(`(?:^|[^a-z0-9])(?:${body})(?=[^a-z0-9]|$)`, 'i');
+}
+
+/* ---------- Tier A: Hard Safety Patterns (Profanity, Slurs, NSFW, Threats) ---------- */
+const SAFETY_EN_PROFANITY_RE = wordBoundaryRegex([
+    'fuck(?:ing|ed|er|ers|s|tard)?',
+    'motherfuck(?:er|ers|ing)?',
+    'mofo',
+    'shit(?:ty|ting|head|post|posts|posting|s)?',
+    'bullshit',
+    'bitch(?:es|ing|y)?',
+    'asshole(?:s)?',
+    'dick(?:head|s)?',
+    'cock(?:sucker|s)?',
+    'pussy',
+    'cunt(?:s)?',
+    'whore(?:s)?',
+    'slut(?:s|ty)?',
+    'bastard(?:s)?',
+    'douche(?:bag)?',
+    'jackass',
+    'wanker',
+    'stfu',
+    'gtfo',
+    'kys'
+].join('|'));
+
+const SAFETY_EN_NSFW_RE = wordBoundaryRegex([
+    'porn(?:o|ography|hub)?',
+    'hentai',
+    'rule34',
+    'e621',
+    'nhentai',
+    'hanime',
+    'onlyfans',
+    'fansly',
+    'nsfw',
+    'xxx',
+    'nude(?:s)?',
+    'naked',
+    'boob(?:s|ies)?',
+    'tits',
+    'titties',
+    'milf',
+    'thot(?:s)?',
+    'dildo',
+    'blowjob',
+    'handjob',
+    'cumshot',
+    'masturbat(?:e|ion|ing)?',
+    'horny',
+    'fap(?:ping)?',
+    'jerk\\s+off',
+    'erotic(?:a)?',
+    'stripchat',
+    'chaturbate',
+    'brazzers',
+    'xvideos',
+    'xnxx',
+    'xhamster',
+    'redtube',
+    'youporn'
+].join('|'));
+
+const SAFETY_EN_SLURS_HATE_RE = wordBoundaryRegex([
+    'nigg(?:er|ers|a|as|ah)',
+    'fagg?(?:ot|ots|s)?',
+    'retard(?:ed|s)?',
+    'chink(?:s)?',
+    'kike(?:s)?',
+    'spic(?:s)?',
+    'tranny',
+    'wetback'
+].join('|'));
+
+const SAFETY_FILIPINO_PROFANITY_RE = wordBoundaryRegex([
+    'puta(?:ng\\s*ina(?:\\s*(?:mo|nyo|niyo|ninyo|ka))?|ngina(?:mo|nyo|niyo)?|ng\\s*inang|mo|ka)?',
+    'pota(?:ng\\s*ina|ngina|mo)?',
+    'tang\\s*ina(?:\\s*(?:mo|nyo|niyo|ninyo|ka))?',
+    'tangina(?:mo|nyo|niyo)?',
+    'tngina(?:mo)?',
+    'tangna',
+    'king\\s*ina(?:mo)?',
+    'kingina(?:mo)?',
+    'amputa',
+    'ampota',
+    'ampotek',
+    'deputa',
+    'depota',
+    'anak\\s+ng\\s+puta',
+    'putragis',
+    'pucha(?:ng)?',
+    'punyeta',
+    'punyemas',
+    'pakshet',
+    'pak\\s*yu',
+    'pakyu',
+    'fakyu',
+    'gago(?:ng)?',
+    'gagi',
+    'kagaguhan',
+    'ginagago',
+    'tarantad[oa]',
+    'kupal(?:oid)?',
+    'ulol',
+    'ulul',
+    'buang',
+    'boang',
+    'abno',
+    'abnormal\\s+ka',
+    'bobo(?:ng)?',
+    'bob[oa]',
+    'kabobohan',
+    'vovo',
+    'bogo(?:a)?',
+    'tanga(?:ng)?',
+    'katangahan',
+    'inutil',
+    'ungas',
+    'tont[oa]',
+    'engot',
+    'bopol',
+    'shunga',
+    'hinayupak',
+    'lintik',
+    'leche',
+    'letse',
+    'bwisit',
+    'buwisit',
+    'walang\\s*hiya',
+    'walang\\s+kwenta',
+    'walang\\s+silbi',
+    'kapal\\s+ng\\s+mukha',
+    'animal\\s+ka',
+    'hayop\\s+ka',
+    'yawa(?:a)?',
+    'giatay',
+    'atay\\s+ka',
+    'pisting\\s*yawa',
+    'piste',
+    'pisti',
+    'kayata',
+    'kayat',
+    'animala',
+    'pakno'
+].join('|'));
+
+const SAFETY_FILIPINO_SLURS_HARASSMENT_RE = wordBoundaryRegex([
+    'bisakol',
+    'pang\\s*-?\\s*bisaya',
+    'pangbisaya',
+    'bisaya\\s+(?:joke|meme|memes|moment|moments|gaming|hits|vibes|moves|ka)',
+    'mukhang\\s+bisaya',
+    'ugaling\\s+bisaya',
+    'tagalog\\s+vs\\s+bisaya',
+    'skwater',
+    'squammy',
+    'squatter\\s+ka',
+    'panget(?:\\s+(?:mo|ka|niyo))?',
+    'pangit\\s+(?:mo|ka|niyo)',
+    'chaka(?:\\s+(?:mo|ka))?',
+    'maasim(?:\\s+(?:ka|mo))?',
+    'baho\\s+(?:mo|ka)',
+    'dugyot',
+    'manyak(?:is)?',
+    'bading\\s+ka',
+    'bakla\\s+ka',
+    'bayot\\s+ka',
+    'supot'
+].join('|'));
+
+const SAFETY_FILIPINO_NSFW_RE = wordBoundaryRegex([
+    'kantot(?:an)?',
+    'iyot(?:an)?',
+    'jakol',
+    'jabol',
+    'chupa(?:in)?',
+    'tsupa',
+    'titi',
+    'tite',
+    'etits',
+    'puke',
+    'puki',
+    'pekpek',
+    'bilat',
+    'burat',
+    'bayag',
+    'tamod',
+    'libog',
+    'malibog',
+    'bastusan',
+    'bastos\\s+(?:ka|mo)',
+    'pokpok',
+    'bold\\s+(?:video|scandal|pinay)',
+    'scandal\\s+video'
+].join('|'));
+
+const SAFETY_THREAT_SELF_HARM_RE = wordBoundaryRegex([
+    'kill\\s+yourself',
+    'hang\\s+yourself',
+    'commit\\s+suicide',
+    'shoot\\s+up\\s+(?:the\\s+)?school',
+    'bomb\\s+threat',
+    'i\\s+will\\s+kill\\s+you',
+    'papatayin\\s+kita',
+    'mamatay\\s+ka\\s+na',
+    'magpakamatay\\s+ka',
+    'barilin\\s+kita',
+    'saksakin\\s+kita'
+].join('|'));
+
+/* ---------- Unsafe / Prank / Adult URL Detection ---------- */
+const SAFETY_BLOCKED_URL_DOMAINS = [
+    'pornhub.com', 'xvideos.com', 'xnxx.com', 'xhamster.com', 'redtube.com',
+    'youporn.com', 'brazzers.com', 'onlyfans.com', 'fansly.com', 'rule34.xxx',
+    'e621.net', 'nhentai.net', 'hanime.tv', 'chaturbate.com', 'stripchat.com',
+    'grabify.link', 'iplogger.org', 'iplogger.com', '2no.co', 'yip.su',
+    'blasze.com', 'meatspin.com', 'lemonparty.org', 'goatse.cx', '2girls1cup.ca'
+];
+const SAFETY_RICKROLL_IDS = /dQw4w9WgXcQ/i;
+
+function inspectUrlSafety(rawUrl) {
+    const value = String(rawUrl || '').trim();
+    if (!value) return null;
+
+    if (/^(?:javascript|data|vbscript):/i.test(value)) {
+        return 'Links must use http:// or https:// (unsafe link schemes are blocked).';
+    }
+
+    let parsed;
+    try {
+        parsed = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+    } catch {
+        return null;
+    }
+
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    if (SAFETY_BLOCKED_URL_DOMAINS.some(d => host === d || host.endsWith('.' + d))) {
+        return `The link domain "${host}" is blocked for adult, shock, or tracking content.`;
+    }
+    if (SAFETY_RICKROLL_IDS.test(value)) {
+        return 'Prank links are not allowed in academic portfolios.';
+    }
+    return null;
+}
+
+function extractUrlsFromText(text) {
+    const matches = String(text || '').match(/(?:https?:\/\/|javascript:|data:|vbscript:)[^\s"'<>]+/gi);
+    return matches || [];
+}
+
+/* ---------- Tier B: Non-Academic, Troll, Meme & Brainrot Filters ---------- */
+const SAFETY_MEME_NAME = /(^|[^a-z])(dank|shitpost|trollface|ragecomics?|skibidi|gyatt|brainrot|rickroll|bisakol|dogshow)([^a-z]|$)/i;
+
+const SAFETY_TROLL_EN_RE = wordBoundaryRegex([
+    'it\'?s\\s+a\\s+meme',
+    'just\\s+a\\s+(?:meme|joke|prank|test)',
+    'meme\\s+(?:lang|only)',
+    'dank\\s+memes?',
+    'shitpost(?:s|ing)?',
+    'trollface',
+    'just\\s+trolling',
+    'trolling\\s+(?:lang|you|him|her|them|people)',
+    'brain\\s*rot',
+    'skibidi(?:\\s+toilet)?',
+    'gyatt',
+    'rizz(?:ler)?',
+    'sigma\\s+(?:male|grindset|boy|rule)',
+    'fanum\\s+tax',
+    'only\\s+in\\s+ohio',
+    'ohio\\s+(?:meme|moment|vibes)',
+    'aura\\s+points',
+    'ligma',
+    'deez\\s+nuts',
+    'sugondese',
+    'rick\\s*roll',
+    'amogus',
+    'sus\\s+(?:moment|guy|ka|na)',
+    'bruh\\s+moment',
+    'lmao',
+    'lmfao',
+    'rofl',
+    'just\\s+kidding',
+    'for\\s+fun\\s+only',
+    'random\\s+(?:pics|photos|images|selfies)\\s+(?:of\\s+me|lang|ko)',
+    'felt\\s+cute',
+    'photo\\s+dump',
+    'selfie\\s+dump',
+    'idk\\s+what\\s+to\\s+(?:put|upload|write)',
+    'kekw',
+    'copypasta',
+    'ratioed',
+    'no\\s+cap',
+    'sheesh',
+    'delulu',
+    'fr\\s+fr',
+    'idc',
+    'tbh',
+    'ngl',
+    'so\\s+cringe',
+    'cringe\\s+moment',
+    'gigachad',
+    'thicc',
+    'asdf(?:gh(?:jkl)?)?',
+    'first\\s+upload',
+    'test\\s+(?:upload|post|only)',
+    'bored\\s+(?:lang|af)',
+    'je(?:je)+mon',
+    'hahaha+',
+    'hehehe+',
+    'gg\\s+ez',
+    'touch\\s+grass',
+    'skill\\s+issue',
+    'ez\\s+clap'
+].join('|'));
+
+const SAFETY_TROLL_FILIPINO_RE = wordBoundaryRegex([
+    'jog\\s+pang(?:\\s+bisaya)?',
+    'pang\\s*-?\\s*bisaya',
+    'pangbisaya',
+    'bisakol',
+    'yearner(?:\\s+sa)?',
+    'sa\\s+gate\\s+ng',
+    'picturan\\s+kita',
+    'piktyuran(?:\\s+kita)?',
+    'nak\\s+tayo',
+    'tayo\\s+ka\\s+(?:diyan|dyan|jan)',
+    'pose\\s+ka\\s+(?:diyan|dyan|jan)',
+    'pa\\s*-?\\s*picture',
+    'papicture',
+    'pa\\s*-?\\s*pic',
+    'selfie\\s+muna',
+    'awra\\s+muna',
+    'rampa\\s+muna',
+    'trip\\s+lang',
+    'trippings',
+    'napagtripan',
+    'wala\\s+lang',
+    'walang\\s+magawa',
+    'boring\\s+eh',
+    'for\\s+da\\s+ferson',
+    'forda(?:\\s+ferson)?',
+    'charot',
+    'chariz',
+    'charing',
+    'char\\s+lang',
+    'eme(?:\\s+lang)?',
+    'joke\\s+lang',
+    'biro\\s+lang',
+    'kalokohan(?:\\s+lang)?',
+    'katuwaan\\s+lang',
+    'pampadami',
+    'pampalipas',
+    'dog\\s*show',
+    'dinodogshow',
+    'amaccana',
+    'awit\\s+lods',
+    'sana\\s+all',
+    'naol',
+    'lodi\\s+cakes',
+    'petmalu',
+    'werpa',
+    '(?:ano|deserve|dasurv|sana\\s+all|ganda|pogi|bida)\\s+yarn',
+    'edi\\s+wow',
+    'edewow',
+    'omsim',
+    'boogsh',
+    'pak\\s+ganern',
+    'dasurv',
+    'flex\\s+ko\\s+lang',
+    'pa\\s*-?\\s*flex',
+    'paflex',
+    'jowa(?:\\s+ko)?',
+    'crush\\s+kita',
+    'relapse\\s+(?:na|lang|ako)',
+    'sawi\\s+moment',
+    'hugot\\s+lang',
+    'kahit\\s+ano(?:\\s+lang)?',
+    'ewan\\s+ko',
+    'di\\s+ko\\s+alam',
+    'basta\\s+lang',
+    'test\\s+lang',
+    'testing\\s+lang',
+    'try\\s+lang',
+    'pa\\s*-?\\s*try',
+    'subok\\s+lang',
+    'sample\\s+lang',
+    'wala\\s+akong\\s+maisip',
+    'memasabi',
+    'mema\\s+lang',
+    'mema\\s+upload',
+    'pang\\s+post\\s+lang',
+    'pampost\\s+lang',
+    'wala\\s+naman\\s+to',
+    'biro(?:\\s+lang)?',
+    'chos(?:a|era)?',
+    'choss',
+    'keme(?:\\s+lang)?',
+    'eklaw',
+    'lods?',
+    'bes(?:hie|hy)?',
+    'mare(?:\\s+ko)?',
+    'pare(?:\\s+ko)?',
+    'tara(?:\\s+(?:g|na|dito|tayo))',
+    'g\\s+ba\\s+(?:tayo|ka)',
+    'g\\s+tayo',
+    'dedma(?:n|han)?',
+    'keri(?:\\s+lang)?',
+    'kalerki',
+    'skl',
+    'share\\s+ko\\s+lang',
+    'edi\\s+ikaw\\s+na',
+    'sana(?:\\s+all|\\s+ol|\\s+naging)',
+    'kaloka',
+    'loka(?:\\s+loka)?',
+    'nakakaloka',
+    'pabebe',
+    'pakboy',
+    'pakgirl',
+    'epal',
+    'bida\\s*-?\\s*bida',
+    'walang\\s+pake',
+    'wala\\s+akong\\s+pake',
+    'tamang\\s+(?:post|upload|tambay)',
+    'random\\s+lang',
+    'wala\\s+lang\\s+post',
+    'duck\\s*face\\s+(?:selfie|lang|muna)',
+    'photoshoot\\s+(?:lang|muna|ulit)',
+    'upload\\s+ko\\s+lang',
+    'pang\\s+profile',
+    'dp\\s+(?:lang|ko|mo)',
+    'papatawa(?:\\s+lang)?',
+    'patawa(?:\\s+lang)?',
+    'nagpapatawa',
+    'basta\\s+(?:post|upload|lang)',
+    'wala\\s+lang\\s+to',
+    'pampaganda\\s+ng\\s+profile',
+    'para\\s+may\\s+post\\s+lang',
+    'ayoko\\s+mag\\s+upload'
+].join('|'));
+
+const SAFETY_TROLL_NAME_RE = wordBoundaryRegex([
+    'test(?:ing)?',
+    'asdf(?:gh(?:jkl)?)?',
+    'qwer(?:ty)?',
+    'zxcv(?:bnm)?',
+    'admin',
+    'administrator',
+    'superuser',
+    'root',
+    'null',
+    'undefined',
+    'anonymous',
+    'nobody',
+    'meme(?:s)?',
+    'troll(?:face)?',
+    'skibidi',
+    'sigma',
+    'rizz(?:ler)?',
+    'gyatt',
+    'amogus',
+    'ligma',
+    'deez\\s+nuts',
+    'ben\\s+dover',
+    'mike\\s+oxlong',
+    'hugh\\s+jass',
+    'charot',
+    'chariz',
+    'dogshow',
+    'yearner',
+    'bisakol',
+    'pang\\s*-?\\s*bisaya',
+    'pangbisaya'
+].join('|'));
+
+const SAFETY_LOW_EFFORT_ONLY_RE = /^(?:test|testing|sample|pic|pics|photo|photos|image|img|picture|upload|project|work|none|n\/a|na|null|untitled|idk|me|hi|hello|halo|yo|hey|bruh|lol|xd|uwu|owo|haha+|hehe+|wkwk+|jaja+|ok|okay|dot|\.+|-+|\?+)$/i;
+
+const SAFETY_KEYBOARD_SMASH_RE = /(?:asdf|sdfg|dfgh|fghj|ghjk|hjkl|qwer|wert|erty|rtyu|tyui|yuio|uiop|zxcv|xcvb|cvbn|vbnm|qazw|wsxe|poiuy|lkjhg|mnbvc)/i;
+
+/* ---------- Laughter, emoji-only and joke-phrase detection ---------- */
+const SAFETY_EMOJI_STRIP_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/gu;
+const SAFETY_EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/u;
+const SAFETY_LAUGH_EMOJI_RE = /[\u{1F600}-\u{1F64F}\u{1F900}-\u{1F9FF}\u{1F923}\u{1F602}\u{1F606}\u{1F605}\u{1F480}]/u;
+
+const SAFETY_LAUGHTER_TOKEN_RE = /^(?:ha(?:ha)+h?|he(?:he)+|hi(?:hi)+|ho(?:ho)+|hu(?:hu)+|je(?:je)+(?:mon)?|ja(?:ja)+|wk(?:wk)+|kw(?:kw)+|lol+l?|lulz?|lmao+|lmfao|rofl|rotfl|xd+|kekw|bruh|sheesh|nyaha(?:ha)*)$/i;
+const SAFETY_JOKE_FILLER_TOKEN_RE = /^(?:a|an|the|lang|only|just|so|very|ng|na|ba|talaga|haha|joke|jokes|char|charot|eme|keme|lods|bes|beshie|mare|pare|dude|bro|bruh|guys|syempre|wala|walang)$/i;
+
+const SAFETY_JOKE_PHRASE_RE = wordBoundaryRegex([
+    'joke\\s+(?:lang|only|ba|to|tayo)',
+    'it\'?s\\s+a\\s+joke',
+    'it\\s+s\\s+a\\s+(?:joke|meme|prank)',
+    'biro\\s+lang',
+    'char\\s+lang',
+    'charot(?:\\s+lang)?',
+    'keme(?:\\s+lang)?',
+    'just\\s+(?:a\\s+)?(?:joke|kidding)',
+    'jk(?:\\s+lang)?',
+    'kidding(?:\\s+lang)?',
+    'first\\s+upload',
+    'test\\s+(?:upload|post|only|lang)',
+    'sample\\s+only',
+    'insert\\s+(?:text|something)\\s+here',
+    'bored\\s+(?:lang|af)',
+    'random\\s+(?:lang|post|upload)'
+].join('|'));
+
+function hasEmojiOnly(raw) {
+    const text = String(raw || '').trim();
+    if (!text || !SAFETY_EMOJI_RE.test(text)) return false;
+    const spoken = text.replace(SAFETY_EMOJI_STRIP_RE, '').replace(/[\s\p{P}\p{S}]/gu, '');
+    return spoken.length === 0;
+}
+
+function containsLaughter(raw) {
+    const text = String(raw || '');
+    if (!text) return false;
+    if (SAFETY_LAUGH_EMOJI_RE.test(text)) return true;
+    return text
+        .split(/[^a-zA-Z]+/)
+        .some(token => token.length >= 4 && SAFETY_LAUGHTER_TOKEN_RE.test(token));
+}
+
+/**
+ * True when the entry is only laughter, emoji, or joke reaction filler
+ * (English, Filipino, Tagalog, Bisaya, Taglish).
+ */
+function looksLikeJokeOnly(raw) {
+    const text = stripZeroWidthAndDiacritics(String(raw || '')).trim();
+    if (!text) return false;
+    if (hasEmojiOnly(text)) return true;
+
+    const plain = text
+        .replace(SAFETY_EMOJI_STRIP_RE, ' ')
+        .replace(/[_*~|`]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+    if (!plain) return true;
+
+    const tokens = plain.split(/[^a-z0-9']+/).filter(Boolean);
+    if (!tokens.length) return false;
+
+    // Entire entry is laughter / reaction filler: "hahaha", "haha charot lang", "lmao bruh".
+    if (
+        tokens.length <= 8 &&
+        tokens.every(t => SAFETY_LAUGHTER_TOKEN_RE.test(t) || SAFETY_JOKE_FILLER_TOKEN_RE.test(t))
+    ) {
+        return tokens.some(t => SAFETY_LAUGHTER_TOKEN_RE.test(t));
+    }
+
+    // Short entry that keeps laughing: "HAHAHAHA so funny", "jejeje".
+    if (tokens.length <= 6 && /(?:ha|he|hi|ho|je|ja|wk|kw){3,}/i.test(plain)) return true;
+
+    return false;
+}
+
+function looksLikeGibberish(raw) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return false;
+
+    const alnum = trimmed.replace(/[^a-z0-9]/gi, '');
+    if (alnum.length === 0) return true;
+
+    // Excessive single character repetition like "aaaaa", "hahahaha", "111111"
+    if (/([a-z0-9])\1{4,}/i.test(trimmed)) return true;
+    if (/^(?:ha|he|hi|ho|ja|wk|kk){3,}$/i.test(alnum)) return true;
+
+    // Classic keyboard row smash
+    if (SAFETY_KEYBOARD_SMASH_RE.test(alnum)) return true;
+
+    // Long word with zero vowels (e.g. "bcdfghjklm") - ignore short acronyms/tags <= 5 chars like "STEM", "HTML", "CSS", "ICT"
+    const words = trimmed.split(/\s+/);
+    const hasImpossibleWord = words.some(w => {
+        const letters = w.replace(/[^a-z]/gi, '');
+        return letters.length >= 7 && !/[aeiouy]/i.test(letters);
+    });
+    if (hasImpossibleWord) return true;
+
+    return false;
+}
+
+/**
+ * Inspects arbitrary text locally across English and Filipino/Bisaya/Taglish.
+ * @param {string} rawText
+ * @param {object} options - { context: 'general'|'featured'|'project'|'name'|'profile_text'|'feedback'|'avatar', urls?: string[] }
+ */
+function inspectTextSafety(rawText, options = {}) {
+    const context = options.context || 'general';
+    const raw = String(rawText || '').trim();
+    const reasons = [];
+
+    // 1. Check any explicit URLs + URLs embedded in text
+    const urls = [
+        ...(Array.isArray(options.urls) ? options.urls : []),
+        ...extractUrlsFromText(raw)
+    ];
+    for (const u of urls) {
+        const urlIssue = inspectUrlSafety(u);
+        if (urlIssue && !reasons.includes(urlIssue)) {
+            reasons.push(urlIssue);
+        }
+    }
+
+    if (raw) {
+        const variants = buildSafetyVariants(raw);
+
+        const matchesAny = re => variants.some(v => re.test(v));
+
+        // Jokes, memes, laughter-only and emoji-only entries are never schoolwork.
+        if (looksLikeJokeOnly(raw)) {
+            if (context === 'name') {
+                return {
+                    flagged: true,
+                    reasons: ['Please enter a real, respectful name (no jokes, memes, or placeholder text).'],
+                    academic: null,
+                    obvious: true
+                };
+            }
+            return {
+                flagged: false,
+                reasons: [],
+                academic: {
+                    relevant: false,
+                    reason: 'This entry is only laughter, emoji, or a joke. Please write genuine academic content.'
+                },
+                obvious: true
+            };
+        }
+
+        if (matchesAny(SAFETY_EN_PROFANITY_RE) || matchesAny(SAFETY_FILIPINO_PROFANITY_RE)) {
+            reasons.push('Contains profanity or offensive language (English or Filipino), which is not allowed.');
+        }
+        if (matchesAny(SAFETY_EN_NSFW_RE) || matchesAny(SAFETY_FILIPINO_NSFW_RE)) {
+            reasons.push('Contains sexual, adult, or vulgar language not appropriate for a school portfolio.');
+        }
+        if (matchesAny(SAFETY_EN_SLURS_HATE_RE) || matchesAny(SAFETY_FILIPINO_SLURS_HARASSMENT_RE)) {
+            reasons.push('Contains slurs, regional insults, or harassing language.');
+        }
+        if (matchesAny(SAFETY_THREAT_SELF_HARM_RE)) {
+            reasons.push('Contains threatening or unsafe language.');
+        }
+
+        if (reasons.length > 0) {
+            return { flagged: true, reasons, academic: null, obvious: true };
+        }
+
+        // 2. Context-specific name checks
+        if (context === 'name') {
+            if (extractUrlsFromText(raw).length || /(?:www\.|\.(?:com|net|org|ph|io|xyz))/i.test(raw)) {
+                return {
+                    flagged: true,
+                    reasons: ['Names cannot contain links or website addresses.'],
+                    academic: null,
+                    obvious: true
+                };
+            }
+            if (/[0-9@#$%^&*=+<>\\/|{}[\]~]/.test(raw)) {
+                return {
+                    flagged: true,
+                    reasons: ['Please enter your real name without numbers or special symbols.'],
+                    academic: null,
+                    obvious: true
+                };
+            }
+            if (
+                matchesAny(SAFETY_TROLL_NAME_RE) ||
+                matchesAny(SAFETY_TROLL_EN_RE) ||
+                matchesAny(SAFETY_TROLL_FILIPINO_RE) ||
+                matchesAny(SAFETY_JOKE_PHRASE_RE) ||
+                SAFETY_EMOJI_RE.test(raw) ||
+                containsLaughter(raw) ||
+                looksLikeGibberish(raw)
+            ) {
+                return {
+                    flagged: true,
+                    reasons: ['Please enter a real, respectful name (no jokes, memes, or placeholder text).'],
+                    academic: null,
+                    obvious: true
+                };
+            }
+            const letterCount = stripZeroWidthAndDiacritics(raw).replace(/[^a-z]/gi, '').length;
+            if (letterCount < (options.allowShort ? 1 : 2)) {
+                return {
+                    flagged: true,
+                    reasons: ['Please enter a valid name using real letters.'],
+                    academic: null,
+                    obvious: true
+                };
+            }
+            return { flagged: false, reasons: [], academic: null, obvious: false };
+        }
+
+        // 3. Context-specific troll / meme / gibberish checks
+        if (context === 'general' || context === 'featured' || context === 'project' || context === 'profile_text' || context === 'feedback') {
+            if (
+                matchesAny(SAFETY_TROLL_FILIPINO_RE) ||
+                matchesAny(SAFETY_TROLL_EN_RE) ||
+                matchesAny(SAFETY_JOKE_PHRASE_RE) ||
+                containsLaughter(raw)
+            ) {
+                return {
+                    flagged: false,
+                    reasons: [],
+                    academic: {
+                        relevant: false,
+                        reason: 'This looks like a joke, meme, or casual slang (English or Filipino). Please write genuine academic content.'
+                    },
+                    obvious: true
+                };
+            }
+            if (context !== 'general' && looksLikeGibberish(raw)) {
+                return {
+                    flagged: false,
+                    reasons: [],
+                    academic: {
+                        relevant: false,
+                        reason: 'This text looks like random characters or keyboard-smash gibberish. Please describe your real schoolwork.'
+                    },
+                    obvious: true
+                };
+            }
+        }
+
+        // 4. Featured work caption clarity check
+        if (context === 'featured') {
+            const alnum = stripZeroWidthAndDiacritics(raw).replace(/[^a-z0-9]/gi, '');
+            const words = raw.split(/\s+/).filter(Boolean);
+            if (SAFETY_LOW_EFFORT_ONLY_RE.test(raw) || alnum.length < 5 || (words.length < 2 && alnum.length < 9)) {
+                return {
+                    flagged: false,
+                    reasons: [],
+                    academic: {
+                        relevant: false,
+                        reason: 'Please enter a clear caption describing your school project (e.g., "Science fair prototype - solar water heater").'
+                    },
+                    obvious: true
+                };
+            }
+        }
+
+        // 5. Project upload minimum quality check
+        if (context === 'project') {
+            const titleText = String(options.title || '').trim();
+            const descText = String(options.desc || '').trim();
+            if (titleText && (SAFETY_LOW_EFFORT_ONLY_RE.test(titleText) || looksLikeGibberish(titleText))) {
+                return {
+                    flagged: false,
+                    reasons: [],
+                    academic: {
+                        relevant: false,
+                        reason: 'Please enter a real academic project title (avoid "test", jokes, or random letters).'
+                    },
+                    obvious: true
+                };
+            }
+            if (descText && (SAFETY_LOW_EFFORT_ONLY_RE.test(descText) || looksLikeGibberish(descText))) {
+                return {
+                    flagged: false,
+                    reasons: [],
+                    academic: {
+                        relevant: false,
+                        reason: 'Please write a genuine description explaining your project.'
+                    },
+                    obvious: true
+                };
+            }
+        }
+    } else if (context === 'featured') {
+        return {
+            flagged: false,
+            reasons: [],
+            academic: {
+                relevant: false,
+                reason: 'Please add a short caption describing your featured school project before uploading.'
+            },
+            obvious: true
+        };
+    }
+
+    if (reasons.length > 0) {
+        return { flagged: true, reasons, academic: null, obvious: true };
+    }
+
+    return { flagged: false, reasons: [], academic: null, obvious: false };
+}
+
+/**
+ * Checks whether stored public text (like a featured caption or project title)
+ * is safe and non-troll for public showcase display.
+ * Uses only high-confidence rules so legitimate existing works are never hidden.
+ */
+function isPublicDisplayAllowed(rawText) {
+    const raw = String(rawText || '').trim();
+    if (!raw) return true;
+    const variants = buildSafetyVariants(raw);
+    const matchesAny = re => variants.some(v => re.test(v));
+
+    if (
+        matchesAny(SAFETY_EN_PROFANITY_RE) ||
+        matchesAny(SAFETY_EN_NSFW_RE) ||
+        matchesAny(SAFETY_EN_SLURS_HATE_RE) ||
+        matchesAny(SAFETY_FILIPINO_PROFANITY_RE) ||
+        matchesAny(SAFETY_FILIPINO_SLURS_HARASSMENT_RE) ||
+        matchesAny(SAFETY_FILIPINO_NSFW_RE) ||
+        matchesAny(SAFETY_THREAT_SELF_HARM_RE) ||
+        matchesAny(SAFETY_TROLL_FILIPINO_RE) ||
+        matchesAny(SAFETY_TROLL_EN_RE) ||
+        matchesAny(SAFETY_JOKE_PHRASE_RE) ||
+        looksLikeJokeOnly(raw) ||
+        containsLaughter(raw)
+    ) {
+        return false;
+    }
+    return true;
+}
+
+/* ---------- obvious non-academic filenames + local text scan ---------- */
+function findObviousNonAcademic(files, metaText, options = {}) {
+    const names = Array.from(files || []).map(file => file.name || '');
+
+    for (const name of names) {
+        const nameVariants = buildSafetyVariants(name);
+        if (
+            SAFETY_MEME_NAME.test(name) ||
+            SAFETY_JOKE_PHRASE_RE.test(name) ||
+            nameVariants.some(v =>
+                SAFETY_EN_PROFANITY_RE.test(v) ||
+                SAFETY_EN_NSFW_RE.test(v) ||
+                SAFETY_FILIPINO_PROFANITY_RE.test(v) ||
+                SAFETY_FILIPINO_SLURS_HARASSMENT_RE.test(v) ||
+                SAFETY_FILIPINO_NSFW_RE.test(v) ||
+                SAFETY_TROLL_EN_RE.test(v) ||
+                SAFETY_TROLL_FILIPINO_RE.test(v)
+            ) ||
+            looksLikeJokeOnly(name)
+        ) {
+            return {
+                flagged: true,
+                reasons: [`The filename "${name}" contains inappropriate or troll wording.`],
+                academic: null,
+                obvious: true
+            };
+        }
+    }
+
+    const textCheck = inspectTextSafety(metaText, options);
+    if (textCheck.flagged || (textCheck.academic && textCheck.academic.relevant === false)) {
+        return textCheck;
+    }
+
+    return null;
+}
+
+/* ---------- text-only check entry ---------- */
+/**
+ * Validates text inputs (names, bios, captions, teacher comments, URLs).
+ * Returns { flagged, reasons, academic, obvious, unavailable }.
+ */
+async function checkTextSafety(text, options = {}) {
+    const local = inspectTextSafety(text, options);
+    if (local.flagged || (local.academic && local.academic.relevant === false)) {
+        return { ...local, unavailable: false };
+    }
+
+    // For unauthenticated flows (signup) or when remote is explicitly skipped, return local verdict immediately
+    if (options.remote !== true) {
+        return { flagged: false, reasons: [], academic: null, obvious: false, unavailable: false };
+    }
+
+    const cleanText = String(text || '').trim().slice(0, SAFETY_MAX_TEXT);
+    if (!cleanText || typeof sb === 'undefined' || !sb?.functions) {
+        return { flagged: false, reasons: [], academic: null, obvious: false, unavailable: false };
+    }
+
+    try {
+        const { data, error } = await sb.functions.invoke(SAFETY_FUNCTION, {
+            body: { text: cleanText, images: [], videos: [] }
+        });
+        if (error || !data || data.error) throw error || new Error(data?.error || 'Unavailable');
+
+        return {
+            flagged: !!data.flagged,
+            reasons: Array.isArray(data.reasons) ? data.reasons : [],
+            unavailable: false,
+            academic: data.academic && typeof data.academic === 'object' ? data.academic : null,
+            obvious: false
+        };
+    } catch {
+        return { flagged: false, reasons: [], unavailable: true, academic: null, obvious: false };
+    }
+}
+
+/* ---------- main upload entry ---------- */
+/**
+ * Scans files + text locally (English + Filipino/Bisaya/Taglish) and with
+ * the moderation Edge Function.
+ * Returns { flagged, reasons, unavailable, academic, obvious }.
+ */
+async function checkUploadSafety(files, metaText, options = {}) {
+    const obvious = findObviousNonAcademic(files, metaText, options);
+    if (obvious) {
+        return {
+            flagged: !!obvious.flagged,
+            reasons: Array.isArray(obvious.reasons) ? obvious.reasons : [],
+            unavailable: false,
+            academic: obvious.academic || null,
+            obvious: true
+        };
+    }
+
+    const payload = await buildSafetyPayload(files, metaText);
+
+    // Inspect extracted document text (PDF / DOCX / TXT / HTML) locally as well
+    if (payload.text) {
+        const extractedCheck = inspectTextSafety(payload.text, {
+            context: 'general',
+            urls: options.urls
+        });
+        if (extractedCheck.flagged) {
+            return {
+                flagged: true,
+                reasons: extractedCheck.reasons,
+                unavailable: false,
+                academic: null,
+                obvious: true
+            };
+        }
+        // Document text only blocks on hard safety issues (profanity, slurs,
+        // threats, unsafe links). Joke/meme relevance for document contents is
+        // left to the AI pass, so genuine coursework quoting slang is not blocked.
+    }
+
+    const hasVideoFrames = payload.videos.some(v => v.frames.length);
+
+    if (!payload.text && payload.images.length === 0 && !hasVideoFrames) {
+        return { flagged: false, reasons: [], unavailable: false, academic: null, obvious: false };
+    }
+
+    try {
+        let { data, error } = await sb.functions.invoke(SAFETY_FUNCTION, { body: payload });
+        if (error) throw error;
+        if (!data) throw new Error('Empty response');
+        if (data.error) throw new Error(data.error);
+
+        // An older deployed function has no video pass; send the frames as stills instead.
+        if (hasVideoFrames && !data.flagged && !(data.checks && 'video' in data.checks)) {
+            const retry = await sb.functions.invoke(SAFETY_FUNCTION, {
+                body: {
+                    text: payload.text,
+                    images: [...payload.videos.flatMap(v => v.frames), ...payload.images].slice(0, 4)
+                }
+            });
+            if (retry.error) throw retry.error;
+            if (!retry.data) throw new Error('Empty response');
+            if (retry.data.error) throw new Error(retry.data.error);
+            data = retry.data;
+        }
+
+        return {
+            flagged: !!data.flagged,
+            reasons: Array.isArray(data.reasons) ? data.reasons : [],
+            unavailable: false,
+            academic: data.academic && typeof data.academic === 'object' ? data.academic : null,
+            obvious: false
+        };
+    } catch (err) {
+        console.warn('Safety AI unavailable - local bilingual filter passed:', err.message || err);
+        return { flagged: false, reasons: [], unavailable: true, academic: null, obvious: false };
+    }
+}
+
+/* ---------- originality / plagiarism check ---------- */
+function plagiarismSafeUrl(value) {
+    try {
+        const url = new URL(String(value || ''));
+        return /^https?:$/.test(url.protocol) ? url.href : '';
+    } catch {
+        return '';
+    }
+}
+
+async function buildPlagiarismText(files, metaText) {
+    const texts = [];
+    const meta = String(metaText || '').trim();
+    if (meta) texts.push(meta);
+
+    for (const file of Array.from(files || [])) {
+        const type = file.type || '';
+        try {
+            if (/pdf$/i.test(type) || /\.pdf$/i.test(file.name)) {
+                texts.push(await extractPdfText(file));
+                continue;
+            }
+
+            if (/wordprocessingml/i.test(type) || /\.docx$/i.test(file.name)) {
+                texts.push(await extractDocxText(file));
+                continue;
+            }
+
+            if (SAFETY_TEXT_EXTENSIONS.test(file.name) || type.startsWith('text/')) {
+                const raw = await file.slice(0, 20000).text();
+                texts.push(raw.slice(0, 3000));
+            } else {
+                // Media, archives and any other binary file cannot be read as text,
+                // but their name (plus title/description) is still searchable on
+                // the public web, so contribute it to the originality check.
+                texts.push(`Uploaded file: ${file.name}`);
+            }
+        } catch (err) {
+            console.warn(`Originality check could not read ${file.name}:`, err.message || err);
+        }
+    }
+
+    return texts.filter(Boolean).join('\n').replace(/\s+/g, ' ').trim().slice(0, PLAGIARISM_MAX_CHARS);
+}
+
+/**
+ * Runs a web-backed similarity check for project text and document contents.
+ * This is a warning aid, not a plagiarism verdict: short entries are skipped,
+ * and an unavailable check never blocks an upload.
+ * @returns {Promise<{checked: boolean, unavailable?: boolean, skipped?: boolean, risk?: string, score?: number, summary?: string, matches?: Array<object>}>}
+ */
+async function checkPlagiarism(files, metaText, options = {}) {
+    const text = await buildPlagiarismText(files, metaText);
+    if (text.length < PLAGIARISM_MIN_CHARS) {
+        return { checked: false, skipped: true, reason: 'Add more written detail to run an originality check.' };
+    }
+
+    if (typeof sb === 'undefined' || !sb?.functions) {
+        return { checked: false, unavailable: true };
+    }
+
+    try {
+        const { data, error } = await sb.functions.invoke(PLAGIARISM_FUNCTION, {
+            body: {
+                text,
+                title: String(options.title || '').slice(0, 200)
+            }
+        });
+        if (error || !data || data.error) throw error || new Error(data?.error || 'Unavailable');
+
+        const matches = (Array.isArray(data.matches) ? data.matches : [])
+            .slice(0, 5)
+            .map(match => ({
+                title: String(match?.title || '').slice(0, 160),
+                url: plagiarismSafeUrl(match?.url),
+                evidence: String(match?.evidence || '').slice(0, 300),
+                similarity: String(match?.similarity || '').slice(0, 80)
+            }))
+            .filter(match => match.url);
+
+        return {
+            checked: true,
+            risk: ['low', 'medium', 'high'].includes(data.risk) ? data.risk : 'medium',
+            score: Number.isFinite(Number(data.score)) ? Math.max(0, Math.min(100, Math.round(Number(data.score)))) : null,
+            summary: String(data.summary || '').slice(0, 400),
+            matches
+        };
+    } catch (err) {
+        console.warn('Originality check unavailable - upload can continue:', err.message || err);
+        return { checked: false, unavailable: true };
+    }
+}
+
+function plagiarismNeedsReview(result) {
+    return !!result?.checked && (result.risk === 'medium' || result.risk === 'high');
+}
+
+/* ---------- warning modal ---------- */
+function injectSafetyStyles() {
+    if (document.getElementById('cfsi-safety-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'cfsi-safety-styles';
+    style.textContent = `
+        .safety-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            box-sizing: border-box;
+            background: rgba(11, 37, 69, 0.65);
+            backdrop-filter: blur(5px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .safety-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .safety-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--surface, #ffffff);
+            border: 1px solid var(--border, #e2e8f0);
+            border-radius: 18px;
+            padding: 26px;
+            box-sizing: border-box;
+            text-align: center;
+            box-shadow: 0 24px 60px rgba(11, 37, 69, 0.35);
+            transform: translateY(14px);
+            transition: transform 0.25s ease;
+            font-family: 'Inter', sans-serif;
+        }
+        .safety-overlay.open .safety-card {
+            transform: translateY(0);
+        }
+        .safety-icon {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background: #fff1f2;
+            border: 1px solid #fecdd3;
+            color: #e11d48;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        .safety-card h3 {
+            margin: 0 0 6px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 18px;
+            color: var(--ink, #0B2545);
+        }
+        .safety-card > p {
+            margin: 0 0 14px;
+            font-size: 13px;
+            color: var(--text-soft, #475569);
+            line-height: 1.5;
+        }
+        .safety-reasons {
+            list-style: none;
+            margin: 0 0 12px;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            text-align: left;
+        }
+        .safety-reasons li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            background: #fff1f2;
+            border: 1px solid #fecdd3;
+            color: #9f1239;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 12.5px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+        .safety-note {
+            margin: 0 0 16px;
+            font-size: 11.5px;
+            color: var(--text-muted, #64748b);
+        }
+        .safety-btn {
+            width: 100%;
+            padding: 11px 18px;
+            border: none;
+            border-radius: 10px;
+            background: #e11d48;
+            color: #ffffff;
+            font-family: 'Poppins', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .safety-btn:hover {
+            background: #be123c;
+        }
+        .safety-btn:focus-visible {
+            outline: 3px solid rgba(225, 29, 72, 0.35);
+            outline-offset: 2px;
+        }
+
+        /* academic warning variant (amber, blocking) */
+        .safety-overlay.academic .safety-icon {
+            background: #fffbeb;
+            border-color: #fde68a;
+            color: #d97706;
+        }
+        .safety-overlay.academic .safety-reasons li {
+            background: #fffbeb;
+            border-color: #fde68a;
+            color: #92400e;
+        }
+        .safety-overlay.academic .safety-btn {
+            background: #d97706;
+        }
+        .safety-overlay.academic .safety-btn:hover {
+            background: #b45309;
+        }
+        .safety-overlay.academic .safety-btn:focus-visible {
+            outline-color: rgba(217, 119, 6, 0.35);
+        }
+        .safety-btn.secondary {
+            background: var(--surface-3, #f1f5f9);
+            color: var(--text-soft, #334155);
+            border: 1px solid var(--border-strong, #cbd5e1);
+        }
+        .safety-btn.secondary:hover {
+            background: var(--border, #e2e8f0);
+        }
+        .safety-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* dark mode modal adjustments */
+        html[data-mode="dark"] .safety-card {
+            background: #111827;
+            border-color: #334155;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        }
+        html[data-mode="dark"] .safety-card h3 {
+            color: #f8fafc;
+        }
+        html[data-mode="dark"] .safety-card > p,
+        html[data-mode="dark"] .safety-note {
+            color: #cbd5e1;
+        }
+        html[data-mode="dark"] .safety-icon {
+            background: rgba(225, 29, 72, 0.16);
+            border-color: rgba(244, 63, 94, 0.4);
+            color: #fb7185;
+        }
+        html[data-mode="dark"] .safety-reasons li {
+            background: rgba(225, 29, 72, 0.14);
+            border-color: rgba(244, 63, 94, 0.35);
+            color: #fecdd3;
+        }
+        html[data-mode="dark"] .safety-overlay.academic .safety-icon {
+            background: rgba(217, 119, 6, 0.16);
+            border-color: rgba(245, 158, 11, 0.4);
+            color: #fbbf24;
+        }
+        html[data-mode="dark"] .safety-overlay.academic .safety-reasons li {
+            background: rgba(217, 119, 6, 0.14);
+            border-color: rgba(245, 158, 11, 0.35);
+            color: #fde68a;
+        }
+
+        /* originality / school-connection warning variant (blue, reviewable) */
+        .safety-overlay.integrity .safety-icon {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1d4ed8;
+        }
+        .safety-overlay.integrity .safety-reasons li {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1e3a8a;
+        }
+        .safety-overlay.integrity .safety-btn {
+            background: #1d4ed8;
+        }
+        .safety-overlay.integrity .safety-btn:hover {
+            background: #1e40af;
+        }
+        .safety-overlay.integrity .safety-btn:focus-visible {
+            outline-color: rgba(29, 78, 216, 0.35);
+        }
+        .integrity-risk {
+            margin: 0 0 12px;
+            padding: 9px 12px;
+            border-radius: 9px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e3a8a;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+        .integrity-risk.high {
+            background: #fff1f2;
+            border-color: #fecdd3;
+            color: #9f1239;
+        }
+        .integrity-risk.medium {
+            background: #fffbeb;
+            border-color: #fde68a;
+            color: #92400e;
+        }
+        .plagiarism-matches li {
+            display: block;
+        }
+        .plagiarism-matches a {
+            display: block;
+            margin-top: 3px;
+            color: inherit;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+            text-decoration: underline;
+        }
+        .plagiarism-matches small {
+            display: block;
+            margin-top: 3px;
+            font-weight: 500;
+            line-height: 1.35;
+            opacity: 0.9;
+        }
+        html[data-mode="dark"] .safety-overlay.integrity .safety-icon {
+            background: rgba(29, 78, 216, 0.18);
+            border-color: rgba(59, 130, 246, 0.4);
+            color: #93c5fd;
+        }
+        html[data-mode="dark"] .safety-overlay.integrity .safety-reasons li,
+        html[data-mode="dark"] .integrity-risk {
+            background: rgba(29, 78, 216, 0.14);
+            border-color: rgba(59, 130, 246, 0.35);
+            color: #bfdbfe;
+        }
+
+        @media (max-width: 480px) {
+            .safety-actions { flex-direction: column-reverse; }
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+function getSafetyModal() {
+    if (__safetyModal) return __safetyModal;
+
+    injectSafetyStyles();
+
+    const overlay = document.createElement('div');
+    overlay.className = 'safety-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'safetyTitle');
+    overlay.innerHTML = `
+        <div class="safety-card">
+            <div class="safety-icon"><i class="fa-solid fa-shield-halved"></i></div>
+            <h3 id="safetyTitle">Blocked by Safety Check</h3>
+            <p class="safety-subtitle">This submission may contain content that is not allowed on the CFSI portfolio:</p>
+            <ul class="safety-reasons"></ul>
+            <p class="safety-note">Nothing was saved or uploaded. Please revise and try again.</p>
+            <button type="button" class="safety-btn">Revise &amp; Try Again</button>
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+    __safetyModal = overlay;
+    return overlay;
+}
+
+function showSafetyWarning(reasons, options = {}) {
+    const overlay = getSafetyModal();
+    const isTextOnly = options.mode === 'text';
+
+    overlay.querySelector('#safetyTitle').textContent =
+        options.title || (isTextOnly ? 'Text blocked by Safety Check' : 'Upload blocked by Safety Check');
+    overlay.querySelector('.safety-subtitle').textContent =
+        options.subtitle || (isTextOnly
+            ? 'This text contains words or links that are not allowed on the CFSI portfolio:'
+            : 'This submission may contain content that is not allowed on the CFSI portfolio:');
+    overlay.querySelector('.safety-note').textContent =
+        options.note || (isTextOnly
+            ? 'Nothing was saved. Please remove inappropriate words or links and try again.'
+            : 'Nothing was uploaded. Please revise your text or choose a different file.');
+    overlay.querySelector('.safety-btn').textContent =
+        options.buttonLabel || (isTextOnly ? 'Edit Text' : 'Revise Submission');
+
+    const list = overlay.querySelector('.safety-reasons');
+    list.innerHTML = '';
+
+    (reasons && reasons.length ? reasons : ['Potentially inappropriate content']).forEach(reason => {
+        const li = document.createElement('li');
+        const icon = document.createElement('i');
+        icon.className = 'fa-solid fa-circle-exclamation';
+        const text = document.createElement('span');
+        text.textContent = reason;
+        li.append(icon, text);
+        list.appendChild(li);
+    });
+
+    return new Promise(resolve => {
+        const close = () => {
+            overlay.classList.remove('open');
+            overlay.querySelector('.safety-btn').removeEventListener('click', close);
+            document.removeEventListener('keydown', onKey);
+            resolve();
+        };
+        const onKey = event => {
+            if (event.key === 'Escape') close();
+        };
+
+        overlay.querySelector('.safety-btn').addEventListener('click', close);
+        document.addEventListener('keydown', onKey);
+        overlay.classList.add('open');
+        overlay.querySelector('.safety-btn').focus();
+    });
+}
+
+function getAcademicModal() {
+    if (__academicModal) return __academicModal;
+
+    injectSafetyStyles();
+
+    const overlay = document.createElement('div');
+    overlay.className = 'safety-overlay academic';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'academicTitle');
+    overlay.innerHTML = `
+        <div class="safety-card">
+            <div class="safety-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <h3 id="academicTitle">Academic Standards Check</h3>
+            <p class="safety-subtitle">This looks like a joke, meme, or unrelated entry rather than schoolwork:</p>
+            <ul class="safety-reasons"></ul>
+            <p class="safety-note">Nothing was saved or uploaded. Please use real, respectful academic details.</p>
+            <button type="button" class="safety-btn" data-choice="cancel">Revise Entry</button>
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+    __academicModal = overlay;
+    return overlay;
+}
+
+/**
+ * Blocking warning for non-academic / troll / joke submissions.
+ * Always resolves false: the caller must not save or upload.
+ */
+function showAcademicWarning(reason, options = {}) {
+    const overlay = getAcademicModal();
+    const isTextOnly = options.mode === 'text';
+
+    overlay.querySelector('#academicTitle').textContent =
+        options.title || (isTextOnly ? 'Please keep entries academic' : 'This submission cannot be posted');
+    overlay.querySelector('.safety-subtitle').textContent =
+        options.subtitle || 'This looks like a joke, meme, or casual post rather than a schoolwork entry:';
+    overlay.querySelector('.safety-note').textContent =
+        options.note || (isTextOnly
+            ? 'Nothing was saved. Please write genuine, school-appropriate text.'
+            : 'Nothing was uploaded. Please write a real schoolwork description or choose an academic file.');
+    overlay.querySelector('.safety-btn').textContent =
+        options.buttonLabel || (isTextOnly ? 'Edit Text' : 'Revise Entry');
+
+    const list = overlay.querySelector('.safety-reasons');
+    list.innerHTML = '';
+
+    if (reason) {
+        const li = document.createElement('li');
+        const icon = document.createElement('i');
+        icon.className = 'fa-solid fa-circle-info';
+        const text = document.createElement('span');
+        text.textContent = reason;
+        li.append(icon, text);
+        list.appendChild(li);
+        list.style.display = '';
+    } else {
+        list.style.display = 'none';
+    }
+
+    return new Promise(resolve => {
+        function finish() {
+            overlay.classList.remove('open');
+            overlay.querySelectorAll('.safety-btn').forEach(btn => btn.removeEventListener('click', finish));
+            document.removeEventListener('keydown', onKey);
+            overlay.removeEventListener('click', onBackdrop);
+            resolve(false);
+        }
+        function onKey(event) {
+            if (event.key === 'Escape') finish();
+        }
+        function onBackdrop(event) {
+            if (event.target === overlay) finish();
+        }
+
+        overlay.querySelectorAll('.safety-btn').forEach(btn => btn.addEventListener('click', finish));
+        document.addEventListener('keydown', onKey);
+        overlay.addEventListener('click', onBackdrop);
+        overlay.classList.add('open');
+        overlay.querySelector('.safety-btn').focus();
+    });
+}
+
+function getIntegrityModal() {
+    if (__integrityModal) return __integrityModal;
+
+    injectSafetyStyles();
+
+    const overlay = document.createElement('div');
+    overlay.className = 'safety-overlay integrity';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'integrityTitle');
+    overlay.innerHTML = `
+        <div class="safety-card">
+            <div class="safety-icon"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+            <h3 id="integrityTitle">Originality Check</h3>
+            <p class="safety-subtitle"></p>
+            <div class="integrity-risk" role="status"></div>
+            <ul class="safety-reasons plagiarism-matches"></ul>
+            <p class="safety-note"></p>
+            <div class="safety-actions">
+                <button type="button" class="safety-btn secondary" data-choice="cancel">Review &amp; Revise</button>
+                <button type="button" class="safety-btn" data-choice="continue">Continue</button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+    __integrityModal = overlay;
+    return overlay;
+}
+
+function appendIntegrityReason(list, reason) {
+    const li = document.createElement('li');
+    const icon = document.createElement('i');
+    icon.className = 'fa-solid fa-circle-info';
+
+    if (typeof reason === 'string') {
+        const text = document.createElement('span');
+        text.textContent = reason;
+        li.append(icon, text);
+        list.appendChild(li);
+        return;
+    }
+
+    const title = document.createElement('span');
+    title.textContent = reason.title || 'Possible matching source';
+    li.append(icon, title);
+
+    const url = plagiarismSafeUrl(reason.url);
+    if (url) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = url;
+        li.appendChild(link);
+    }
+
+    if (reason.evidence || reason.similarity) {
+        const detail = document.createElement('small');
+        detail.textContent = [reason.similarity, reason.evidence].filter(Boolean).join(' — ');
+        li.appendChild(detail);
+    }
+
+    list.appendChild(li);
+}
+
+function showIntegrityDialog(options = {}) {
+    const overlay = getIntegrityModal();
+    const risk = ['medium', 'high'].includes(options.riskClass) ? options.riskClass : '';
+
+    overlay.querySelector('#integrityTitle').textContent = options.title || 'Academic Integrity Check';
+    overlay.querySelector('.safety-subtitle').textContent = options.subtitle || '';
+
+    const riskBox = overlay.querySelector('.integrity-risk');
+    riskBox.className = 'integrity-risk' + (risk ? ' ' + risk : '');
+    riskBox.textContent = options.riskText || '';
+    riskBox.hidden = !options.riskText;
+
+    const list = overlay.querySelector('.plagiarism-matches');
+    list.innerHTML = '';
+    (Array.isArray(options.reasons) ? options.reasons : []).slice(0, 6).forEach(reason => {
+        appendIntegrityReason(list, reason);
+    });
+    list.hidden = list.children.length === 0;
+
+    overlay.querySelector('.safety-note').textContent = options.note || '';
+    overlay.querySelector('[data-choice="cancel"]').textContent = options.cancelLabel || 'Review & Revise';
+    overlay.querySelector('[data-choice="continue"]').textContent = options.continueLabel || 'Continue';
+
+    return new Promise(resolve => {
+        let settled = false;
+
+        function finish(value) {
+            if (settled) return;
+            settled = true;
+            overlay.classList.remove('open');
+            overlay.querySelectorAll('.safety-btn').forEach(btn => btn.removeEventListener('click', onClick));
+            document.removeEventListener('keydown', onKey);
+            overlay.removeEventListener('click', onBackdrop);
+            resolve(value);
+        }
+
+        function onClick(event) {
+            finish(event.currentTarget.dataset.choice === 'continue');
+        }
+
+        function onKey(event) {
+            if (event.key === 'Escape') finish(false);
+        }
+
+        function onBackdrop(event) {
+            if (event.target === overlay) finish(false);
+        }
+
+        overlay.querySelectorAll('.safety-btn').forEach(btn => btn.addEventListener('click', onClick));
+        document.addEventListener('keydown', onKey);
+        overlay.addEventListener('click', onBackdrop);
+        overlay.classList.add('open');
+        overlay.querySelector('[data-choice="cancel"]').focus();
+    });
+}
+
+/**
+ * Shows possible web matches and resolves true only when the student confirms
+ * the work is original. Resolves false to keep editing.
+ */
+function showPlagiarismWarning(result) {
+    const risk = result?.risk === 'high' ? 'high' : 'medium';
+    const scoreText = Number.isFinite(result?.score) ? ` (${result.score}% similarity signal)` : '';
+    const matches = Array.isArray(result?.matches) ? result.matches : [];
+    const reasons = matches.length
+        ? matches
+        : [result?.summary || 'A possible text similarity was found, but no source link was returned.'];
+
+    return showIntegrityDialog({
+        title: 'Originality Check',
+        subtitle: 'A web search found wording that may overlap with material already online. This is a warning, not a verdict.',
+        riskText: `Web similarity risk: ${risk.toUpperCase()}${scoreText}`,
+        riskClass: risk,
+        reasons,
+        note: 'Nothing has been uploaded. Cite every source and rewrite copied passages in your own words. Automated web checks cannot prove plagiarism or find every source.',
+        cancelLabel: 'Review & Revise',
+        continueLabel: 'This is my original work'
+    });
+}
+
+/**
+ * Warns when the student's profile is missing the school details that make a
+ * portfolio work traceable to a class. Resolves true to continue anyway.
+ */
+function showSchoolConnectionWarning(missingFields) {
+    const fields = (Array.isArray(missingFields) ? missingFields : []).filter(Boolean);
+
+    return showIntegrityDialog({
+        title: 'School Connection Check',
+        subtitle: 'Your student account is not fully connected to a grade level, strand, or section.',
+        riskText: 'School connection incomplete',
+        riskClass: 'medium',
+        reasons: fields.map(field => `Missing ${field} on your student profile.`),
+        note: 'Works without school details are harder for teachers to verify. Update your profile in My Portfolio before publishing, or continue only if your details are already correct.',
+        cancelLabel: 'Cancel & Update Profile',
+        continueLabel: 'Continue anyway'
+    });
+}

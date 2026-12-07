@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log in | Student Portfolio</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Archivo:ital,wght@0,100..900;1,100..900&family=Belanosima:wght@400;600;700&family=Open+Sans:ital,wght@0,300..800;1,300..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="logstyle.css">
+    <script src="transition.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
+    <link rel="stylesheet" href="theme.css">
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="responsive.css">
+    <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body class="page-login">
+
+<section id="form">
+    <div id="tlog">
+        <h1>PORTAL LOGIN</h1>
+        <div class="portal-icon" role="img" aria-label="Secure portfolio portal">
+            <i class="fa-solid fa-user-lock" aria-hidden="true"></i>
+        </div>
+        <p id="tlogSub">Enter your credentials to continue</p>
+    </div>
+
+    <div id="credentialStage">
+        <h4 id="stname">EMAIL ADDRESS</h4>
+        <div id="user">
+            <i class="fa-solid fa-user"></i>
+            <input type="text" id="username" autocomplete="username"
+                   placeholder="you@example.com" required>
+        </div>
+
+        <h4 id="stps">PASSWORD</h4>
+        <div id="pss">
+            <i class="fa-solid fa-lock"></i>
+            <input type="password" id="pass" autocomplete="current-password"
+                   placeholder="Password" required>
+            <button type="button" class="password-toggle-btn" data-password-toggle="pass" aria-controls="pass" aria-label="Show password" aria-pressed="false" title="Show password">
+                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <div id="fp">
+            <p class="fp-label">New here? Sign up as</p>
+            <div class="fp-links">
+                <a href="Signup.html"><i class="fa-solid fa-user-graduate"></i>Student</a>
+                <a href="ParentSignup.html"><i class="fa-solid fa-user-group"></i>Parent</a>
+                <a href="TeacherSignup.html"><i class="fa-solid fa-chalkboard-user"></i>Teacher</a>
+            </div>
+        </div>
+
+        <div id="btn">
+            <button id="loginButton" type="button">LOG IN PORTFOLIO</button>
+        </div>
+    </div>
+
+    <p id="loginMessage" role="status" aria-live="polite"></p>
+</section>
+
+<script>
+    const usernameInput = document.getElementById("username");
+    const passwordInput = document.getElementById("pass");
+    const loginButton = document.getElementById("loginButton");
+    const message = document.getElementById("loginMessage");
+
+    if (new URLSearchParams(window.location.search).get("error") === "profile") {
+        message.textContent = "We could not verify your account profile. Please log in again or contact your school admin.";
+        message.classList.add("error");
+    }
+
+    async function handleLogin() {
+        message.textContent = "";
+
+        if (!usernameInput.value.trim() || !passwordInput.value) {
+            message.textContent = "Enter your email and password.";
+            return;
+        }
+
+        loginButton.disabled = true;
+
+        try {
+            const { profile, role } = await loginAccount(usernameInput.value, passwordInput.value);
+            window.location.href = profile.must_change_password === true ? 'ChangePassword.html' : loginDestForRole(role);
+        } catch (error) {
+            message.textContent = error.message || "Login failed.";
+            loginButton.disabled = false;
+        }
+    }
+
+    loginButton.addEventListener("click", handleLogin);
+
+    [usernameInput, passwordInput].forEach(input => {
+        input.addEventListener("keydown", event => {
+            if (event.key === "Enter") handleLogin();
+        });
+    });
+</script>
+
+</body>
+</html>

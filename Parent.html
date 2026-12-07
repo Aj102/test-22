@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parent Portal | Student Portfolio</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="Welcome.css">
+    <link rel="stylesheet" href="about.css">
+    <link rel="stylesheet" href="parent.css">
+    <script src="transition.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
+    <link rel="stylesheet" href="theme.css">
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="responsive.css">
+    <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body class="page-parent" hidden>
+
+    <header id="header">
+        <div id="title">
+            <div id="title1">
+                <img src="cfsi logo.png" id="logo" alt="CFSI logo">
+                <div id="title-text-group">
+                    <h1>CHILDREN OF FATIMA SCHOOL, INC.</h1>
+                    <p>Parent Portal</p>
+                </div>
+            </div>
+
+            <div id="hp">
+                <a id="home" href="index.html"><i class="fa-solid fa-house"></i> Home</a>
+            </div>
+        </div>
+
+    </header>
+
+    <main id="main">
+        <h1 id="welcomeGreeting">Welcome to the Parent Portal!</h1>
+
+        <div id="aligner">
+            <div class="parent-shell">
+
+                <section class="pcard" aria-labelledby="childrenTitle">
+                    <h2 id="childrenTitle"><i class="fa-solid fa-children"></i> Your Children</h2>
+                    <p class="psub">You only see students who approved your link request.</p>
+                    <div id="childrenList">
+                        <div class="no-activity-msg">Loading your children...</div>
+                    </div>
+                </section>
+
+                <section class="pcard" aria-labelledby="linkTitle">
+                    <h2 id="linkTitle"><i class="fa-solid fa-link"></i> Connect a Child</h2>
+                    <p class="psub">
+                        Ask your child to open <strong>My Portfolio &rarr; Parent Access</strong>
+                        and share their Parent Link Code. Your child must approve the request.
+                    </p>
+
+                    <form id="linkForm" class="plink-form">
+                        <label for="pcode">Parent Link Code</label>
+                        <div class="plink-row">
+                            <input id="pcode" type="text" placeholder="e.g. 4F2A-9C1D" maxlength="12" autocomplete="off" required>
+                            <button type="submit" id="linkBtn"><i class="fa-solid fa-paper-plane"></i> Send</button>
+                        </div>
+                    </form>
+
+                    <p id="linkMsg" class="plink-msg" role="status" aria-live="polite"></p>
+
+                    <h3 class="psub-title">Requests</h3>
+                    <div id="requestList">
+                        <div class="no-activity-msg" style="margin-top:10px;">No requests yet.</div>
+                    </div>
+
+                    <div class="paccount">
+                        <div>
+                            <span class="paccount-label">Signed in as</span>
+                            <span id="parentEmail" class="paccount-email">...</span>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+
+        <section class="parent-about" aria-label="About the CFSI Student Portfolio">
+            <div class="about-banner">
+                <div>
+                    <p><i class="fa-solid fa-circle-info"></i> ABOUT THE CFSI STUDENT PORTFOLIO</p>
+                    <span class="banner-sub">An online academic hub where Senior High School Fatimanians build profiles and showcase their best work</span>
+                </div>
+            </div>
+
+            <div class="about-grid-2">
+                <section class="info-card">
+                    <div class="card-header">
+                        <span class="icon-badge blue"><i class="fa-solid fa-laptop-file"></i></span>
+                        <h3>What Is It?</h3>
+                    </div>
+                    <p>The <strong>CFSI Student Portfolio</strong> is a dedicated digital space made for Senior High School students of Children of Fatima School, Inc. Here, learners can create a profile, upload their best projects, and share them with the school community so their hard work doesn't stay buried in notebooks and folders.</p>
+                </section>
+
+                <section class="info-card">
+                    <div class="card-header">
+                        <span class="icon-badge emerald"><i class="fa-solid fa-users"></i></span>
+                        <h3>Who It’s For</h3>
+                    </div>
+                    <p>Designed primarily for current <strong>Grades 11 and 12 students</strong> to document their academic journey, as well as <strong>teachers and advisers</strong> reviewing student output, and parents or visitors celebrating Fatimanian excellence.</p>
+                </section>
+            </div>
+
+            <div class="about-grid-3">
+                <section class="info-card">
+                    <div class="card-header">
+                        <span class="icon-badge amber"><i class="fa-solid fa-bullseye"></i></span>
+                        <h3>Why It Exists</h3>
+                    </div>
+                    <ul class="styled-list">
+                        <li><i class="fa-solid fa-check"></i> Gives students a single place to organize and present projects, photos, documents, and videos.</li>
+                        <li><i class="fa-solid fa-check"></i> Highlights skills and growth over time for college applications, scholarships, and future careers.</li>
+                        <li><i class="fa-solid fa-check"></i> Inspires students to take pride in their work and learn from peers.</li>
+                    </ul>
+                </section>
+
+                <section class="info-card">
+                    <div class="card-header">
+                        <span class="icon-badge purple"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                        <h3>Key Features</h3>
+                    </div>
+                    <ul class="styled-list">
+                        <li><i class="fa-solid fa-check"></i> Register using your LRN, grade level, and section.</li>
+                        <li><i class="fa-solid fa-check"></i> Customize your student profile with personal details and photo.</li>
+                        <li><i class="fa-solid fa-check"></i> Upload photos, PDFs, videos, documents, and web links.</li>
+                        <li><i class="fa-solid fa-check"></i> Browse, search, filter, and rate works in the Community Showcase.</li>
+                        <li><i class="fa-solid fa-check"></i> Search for fellow learners directly from the home page.</li>
+                    </ul>
+                </section>
+
+                <section class="info-card">
+                    <div class="card-header">
+                        <span class="icon-badge rose"><i class="fa-solid fa-route"></i></span>
+                        <h3>How It Works</h3>
+                    </div>
+                    <ol class="step-list">
+                        <li><span class="step-num">1</span> <div><strong>Sign Up:</strong> Create an account using your official CFSI school details.</div></li>
+                        <li><span class="step-num">2</span> <div><strong>Upload Projects:</strong> Add your outputs, descriptions, and #tags to your portfolio.</div></li>
+                        <li><span class="step-num">3</span> <div><strong>Share & Inspire:</strong> Publish your works to the Community Showcase for classmates and teachers to view.</div></li>
+                    </ol>
+                </section>
+            </div>
+
+            <section class="info-card school-section">
+                <div class="card-header">
+                    <span class="icon-badge blue"><i class="fa-solid fa-school"></i></span>
+                    <h3>About Children of Fatima School, Inc.</h3>
+                </div>
+                <p class="school-history">Children of Fatima School, Inc. was founded and established in <strong>October 1995</strong> by <strong>Ma. Presentacion G. Pineda</strong> and <strong>Wilfredo R. Jesalva</strong> (who became its first principal), with the support of <strong>Mr. Alejandro F. Pineda</strong> and <strong>Mrs. Victoria G. Pineda</strong>. The school officially opened its doors and began classes in <strong>June 1996</strong>.</p>
+
+                <div class="pvm-grid">
+                    <div class="pvm-box">
+                        <h4><i class="fa-solid fa-compass"></i> PHILOSOPHY</h4>
+                        <p>A non-sectarian institution intending to strengthen the values and characters of learners to be a better catalyst of society by loving God in serving others.</p>
+                    </div>
+
+                    <div class="pvm-box">
+                        <h4><i class="fa-solid fa-eye"></i> VISION</h4>
+                        <p>CFSI envisions learners whose values and competencies enable them to realize and utilize their full potential which may contribute to the furtherance of the quality of life in their respective communities and in the wider circle of society.</p>
+                    </div>
+
+                    <div class="pvm-box full-span">
+                        <h4><i class="fa-solid fa-flag"></i> MISSION</h4>
+                        <p>The academic community of CFSI commits themselves to protect and promote the right of every learner to quality and complete basic education where:</p>
+                        <ul class="styled-list compact">
+                            <li><i class="fa-solid fa-angle-right"></i> Learners are provided with a safe and motivating environment;</li>
+                            <li><i class="fa-solid fa-angle-right"></i> Teachers facilitate learning and constantly nurture every Fatimanian;</li>
+                            <li><i class="fa-solid fa-angle-right"></i> Administrators, staff, and stakeholders share responsibilities to ensure a supportive environment for effective learning to happen and develop life-long learners.</li>
+                        </ul>
+                    </div>
+
+                    <div class="pvm-box full-span">
+                        <h4><i class="fa-solid fa-list-check"></i> GOALS AND OBJECTIVES</h4>
+                        <p>CFSI will deliver continuous, quality, yet affordable education despite setbacks experienced by educational institutions and apply flexibility relative to the capacity of the learners to engage in learning for the development of one's values and character in serving God by serving others. For this school year, the institution intends to:</p>
+                        <ul class="styled-list compact">
+                            <li><i class="fa-solid fa-angle-right"></i> Strategize avenues to meet the capability of learners in the delivery of learning to provide educational opportunities without compromising safety;</li>
+                            <li><i class="fa-solid fa-angle-right"></i> Create partnerships within and among stakeholders and establish affiliations that serve as a support system for distance learning; and</li>
+                            <li><i class="fa-solid fa-angle-right"></i> Improve the quality of education by consistently reviewing and updating the curriculum relevant to the needs of learners by focusing on the MATATAG curriculum and current landscape of education.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="core-values-wrap">
+                    <h4>CORE VALUES</h4>
+                    <div class="values-grid">
+                        <div class="value-pill">
+                            <span class="value-letter">C</span>
+                            <span>Commitment to Excellence</span>
+                        </div>
+                        <div class="value-pill">
+                            <span class="value-letter">F</span>
+                            <span>Faith in God</span>
+                        </div>
+                        <div class="value-pill">
+                            <span class="value-letter">S</span>
+                            <span>Service to Others</span>
+                        </div>
+                        <div class="value-pill">
+                            <span class="value-letter">I</span>
+                            <span>Integrity to Oneself</span>
+                        </div>
+                    </div>
+                    <blockquote class="school-motto">
+                        “We don't just school our learners, we educate them... Fatimanians always apply values.”
+                    </blockquote>
+                </div>
+            </section>
+
+            <section class="info-card">
+                <div class="card-header">
+                    <span class="icon-badge blue"><i class="fa-solid fa-code"></i></span>
+                    <h3>Project Team & Developers</h3>
+                </div>
+
+                <div class="team-grid">
+                    <div class="team-group">
+                        <h4><i class="fa-solid fa-diagram-project"></i> Management & Coordination</h4>
+                        <p><strong>Project Leader / Lead Researcher:</strong><br>Perez, Aj Lawrence B.</p>
+                        <p><strong>Assistant Project Leader / Vice Leader:</strong><br>Guevarra, Miguel Jed L.</p>
+                    </div>
+
+                    <div class="team-group">
+                        <h4><i class="fa-solid fa-laptop-code"></i> Technical & Development Team</h4>
+                        <p><strong>Lead Developer / Full-Stack Programmer:</strong><br>Perez, Aj Lawrence B.</p>
+                        <p><strong>UI/UX Designer & Front-End Lead:</strong><br>Perez, Aj Lawrence B.</p>
+                        <p><strong>Database Administrator / Backend Support:</strong><br>Perez, Aj Lawrence B.</p>
+                    </div>
+
+                    <div class="team-group">
+                        <h4><i class="fa-solid fa-file-lines"></i> Research & Documentation Team</h4>
+                        <p><strong>Lead Documenter / Manuscript Writer:</strong><br>Delos Reyes, Jheymielhyn P. &bull; Cabasig, Razhel Allie E. &bull; Cordova, Hannah N.</p>
+                        <p><strong>Data Analyst & Testing Lead:</strong><br>Ramos, Dustin P. &bull; Alimurong, Aries N. &bull; Babadilla, Erica C. &bull; Dizon, Marcus C.</p>
+                        <p><strong>Documentation:</strong><br>Selda, Edhison Carl B. &bull; Cahano, Christian &bull; Gonzales, Jasper John L. &bull; Valenzuela, Kino E.</p>
+                    </div>
+                </div>
+
+                <div class="dev-footer-badge">
+                    <i class="fa-solid fa-graduation-cap"></i> Developed as a Practical Research / III Project &bull; School Year 2026–2027
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <footer class="pfooter">Children of Fatima School, Inc. &middot; Parent Portal</footer>
+
+    <div id="projectPreviewModal" class="project-preview-overlay" role="dialog" aria-modal="true" aria-labelledby="projectPreviewTitle">
+        <div class="project-preview-dialog">
+            <div class="project-preview-header">
+                <div>
+                    <span class="project-preview-kicker">Child Project</span>
+                    <h2 id="projectPreviewTitle">Project Preview</h2>
+                </div>
+                <button type="button" id="closeProjectPreview" class="project-preview-close" aria-label="Close project preview">&times;</button>
+            </div>
+
+            <div id="projectPreviewStage" class="project-preview-stage"></div>
+
+            <div class="project-preview-details">
+                <div id="projectPreviewMeta" class="project-preview-meta"></div>
+                <p id="projectPreviewDesc" class="project-preview-desc"></p>
+                <div id="projectPreviewTags" class="project-preview-tags"></div>
+            </div>
+
+            <div class="project-preview-rating">
+                <div>
+                    <strong>Rate this student&rsquo;s work</strong>
+                    <span id="projectRatingSummary">No ratings yet.</span>
+                </div>
+                <div id="projectRatingStars" class="project-rating-stars" aria-label="Star rating"></div>
+            </div>
+
+            <div class="project-preview-actions">
+                <a id="projectOpenLive" class="project-preview-secondary" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Live
+                </a>
+                <button type="button" id="closeProjectPreviewFooter" class="project-preview-secondary">Close</button>
+                <a id="projectOpenFile" class="project-preview-primary" href="#" target="_blank" rel="noopener noreferrer">
+                    <i class="fa-solid fa-file-open"></i> Open File
+                </a>
+            </div>
+        </div>
+    </div>
+
+<script>
+    let me = null;
+    let profile = null;
+    let childLinks = [];
+    const parentProjects = new Map();
+    let activeParentProject = null;
+    let parentRatings = [];
+    let parentRatingsError = false;
+    let lastProjectTrigger = null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        try {
+            const session = await requireProfile();
+            if (!session) return;
+
+            me = session.user;
+            profile = session.profile;
+
+            if (profile.role !== 'parent') {
+                window.location.replace(loginDestForRole(profile.role));
+                return;
+            }
+
+            document.body.hidden = false;
+            renderGreeting();
+            document.getElementById('parentEmail').textContent = profile.email || me.email || '';
+
+            const notice = sessionStorage.getItem('cfsi_parent_notice');
+            if (notice) {
+                sessionStorage.removeItem('cfsi_parent_notice');
+                setMessage(notice);
+            }
+
+            document.getElementById('linkForm').addEventListener('submit', handleLinkSubmit);
+
+            await loadChildren();
+        } catch (error) {
+            console.error('Could not initialize Parent Portal:', error);
+            alert('Could not load your parent portal. Please refresh and try again.');
+        }
+    });
+
+    function parentName() {
+        const name = `${profile.fname || ''} ${profile.mname || ''} ${profile.lname || ''}`.replace(/\s+/g, ' ').trim();
+        return name || 'Parent';
+    }
+
+    function renderGreeting() {
+        document.getElementById('welcomeGreeting').textContent =
+            `Welcome, ${parentName()}! Here you can review your children's shared projects.`;
+    }
+
+    function setMessage(text, isError) {
+        const msg = document.getElementById('linkMsg');
+        msg.textContent = text;
+        msg.classList.toggle('is-error', !!isError);
+    }
+
+    async function handleLinkSubmit(event) {
+        event.preventDefault();
+        const input = document.getElementById('pcode');
+        const button = document.getElementById('linkBtn');
+        const code = input.value.trim();
+
+        if (!normalizeParentCode(code)) {
+            setMessage('Enter the Parent Link Code from your child.', true);
+            return;
+        }
+
+        button.disabled = true;
+        setMessage('Sending request...');
+
+        try {
+            await requestParentLink(code);
+            input.value = '';
+            setMessage('Request sent. Ask your child to approve it in My Portfolio \u2192 Parent Access.');
+            await loadChildren();
+        } catch (error) {
+            setMessage(error.message || 'Could not send the request.', true);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function loadChildren() {
+        const list = document.getElementById('childrenList');
+        const requests = document.getElementById('requestList');
+        parentProjects.clear();
+
+        try {
+            childLinks = await getMyChildren();
+        } catch (error) {
+            list.innerHTML = `
+                <div class="pempty">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <div>Could not load your children.</div>
+                    <span>${esc(error.message || 'Check your connection.')}</span>
+                    <span>If this keeps happening, run <strong>parent_links.sql</strong> in Supabase.</span>
+                </div>`;
+            requests.innerHTML = '';
+            return;
+        }
+
+        const approved = childLinks.filter(link => link.status === 'approved');
+        const waiting = childLinks.filter(link => link.status !== 'approved');
+
+        renderRequests(waiting);
+
+        if (!approved.length) {
+            list.innerHTML = `
+                <div class="pempty">
+                    <i class="fa-solid fa-user-group"></i>
+                    <div>No linked children yet.</div>
+                    <span>Enter your child's Parent Link Code and wait for them to approve it.</span>
+                </div>`;
+            return;
+        }
+
+        list.innerHTML = '<div class="no-activity-msg">Loading portfolios...</div>';
+
+        const ids = approved.map(link => link.student_id);
+        const projectsByChild = {};
+
+        let data;
+        try {
+            const result = await sb.from('projects')
+                .select('*')
+                .in('user_id', ids)
+                .order('created_at', { ascending: false });
+            if (result.error) throw result.error;
+            data = result.data;
+        } catch (error) {
+            console.warn('Could not load parent projects:', error);
+            list.innerHTML = `
+                <div class="pempty">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <div>Could not load shared projects.</div>
+                    <span>Please refresh the page and try again.</span>
+                </div>`;
+            return;
+        }
+
+        (data || [])
+            .filter(row => row.is_public || row.visibility === 'parents')
+            .forEach(row => {
+                if (!projectsByChild[row.user_id]) projectsByChild[row.user_id] = [];
+                const project = mapProject(row);
+                projectsByChild[row.user_id].push(project);
+                parentProjects.set(String(project.id), project);
+            });
+
+        list.innerHTML = approved.map(link => renderChild(link, projectsByChild[link.student_id] || [])).join('');
+        bindProjectPreviewButtons();
+    }
+
+    function renderChild(link, projects) {
+        const fullName = `${link.fname || ''} ${link.lname || ''}`.trim() || 'Student';
+        const meta = [normalizeStrand(link.strand), link.grade ? `Grade ${link.grade}` : '', link.section]
+            .filter(Boolean).join(' \u2022 ');
+        const avatar = safeUrl(link.avatar_url) || 'no profile.jpg';
+        const bio = link.bio && String(link.bio).trim()
+            ? esc(link.bio)
+            : 'No introduction provided yet.';
+
+        const projectItems = projects.length
+            ? projects.slice(0, 12).map(project => {
+                const title = esc(project.title || project.fileName || 'Untitled project');
+                const label = [project.category, project.teamsUrl ? 'Microsoft Teams' : '', project.date].filter(Boolean).join(' \u2022 ');
+                return `
+                    <li class="project-item">
+                        <button type="button" class="project-open-link" data-project-id="${esc(project.id)}" aria-label="View and rate ${title}">
+                            <span class="project-title"><i class="fa-solid fa-eye"></i><span>${title}</span></span>
+                            <span class="project-label">${esc(label)}</span>
+                        </button>
+                    </li>`;
+            }).join('')
+            : '<li class="project-empty">No projects shared yet.</li>';
+
+        return `
+            <article class="child-card">
+                <div class="child-head">
+                    <img class="child-avatar" src="${esc(avatar)}" alt="${esc(fullName)} avatar"
+                         onerror="this.src='no profile.jpg'">
+                    <div class="child-id">
+                        <h3 class="child-name">${esc(fullName)}</h3>
+                        <p class="child-meta">${esc(meta || 'Student')}</p>
+                    </div>
+                    <button type="button" class="unlink-btn"
+                            onclick="unlinkChild(${Number(link.link_id)}, '${esc(fullName).replace(/'/g, '&#39;')}')"
+                            title="Remove access">
+                        <i class="fa-solid fa-link-slash"></i> Unlink
+                    </button>
+                </div>
+                <p class="child-bio">${bio}</p>
+                <div class="child-projects">
+                    <h4><i class="fa-solid fa-folder-open"></i> Projects (${projects.length})</h4>
+                    <ul class="project-list">${projectItems}</ul>
+                </div>
+            </article>`;
+    }
+
+    function bindProjectPreviewButtons() {
+        document.querySelectorAll('#childrenList [data-project-id]').forEach(button => {
+            button.addEventListener('click', () => {
+                openParentProject(button.dataset.projectId).catch(error => {
+                    console.error('Could not open the parent project preview:', error);
+                    alert('Could not open this project preview. Please try again.');
+                });
+            });
+        });
+    }
+
+    async function openParentProject(projectId) {
+        const project = parentProjects.get(String(projectId));
+        if (!project) return;
+
+        activeParentProject = project;
+        parentRatings = [];
+        lastProjectTrigger = document.activeElement;
+
+        document.getElementById('projectPreviewTitle').textContent = project.title || project.fileName || 'Untitled project';
+        renderParentProjectStage(project);
+
+        const meta = [project.subject, project.term, project.category, project.date].filter(Boolean);
+        document.getElementById('projectPreviewMeta').innerHTML = meta.map(value => `<span>${esc(value)}</span>`).join('');
+
+        const desc = document.getElementById('projectPreviewDesc');
+        desc.textContent = project.desc || '';
+        desc.hidden = !desc.textContent.trim();
+
+        const tags = [...(project.tags || []), ...(project.skills || [])];
+        document.getElementById('projectPreviewTags').innerHTML = tags
+            .map(tag => `<span>${esc(tag)}</span>`)
+            .join('');
+
+        const primaryUrl = project.category === 'link'
+            ? project.liveUrl || project.fileUrl || project.teamsUrl
+            : project.fileUrl || project.liveUrl || project.teamsUrl;
+        const fileLink = document.getElementById('projectOpenFile');
+        fileLink.hidden = !primaryUrl;
+        if (primaryUrl) {
+            fileLink.href = primaryUrl;
+            fileLink.innerHTML = project.category === 'link'
+                ? '<i class="fa-solid fa-arrow-up-right-from-square"></i> Visit Link'
+                : '<i class="fa-solid fa-file-open"></i> Open File';
+        }
+
+        const liveLink = document.getElementById('projectOpenLive');
+        const hasSeparateLiveUrl = !!project.liveUrl && project.liveUrl !== primaryUrl;
+        liveLink.hidden = !hasSeparateLiveUrl;
+        if (hasSeparateLiveUrl) liveLink.href = project.liveUrl;
+
+        const modal = document.getElementById('projectPreviewModal');
+        modal.classList.add('active');
+        document.body.classList.add('project-preview-open');
+        document.getElementById('closeProjectPreview').focus();
+        await loadParentRatings(project.authorId);
+    }
+
+    function closeParentProject() {
+        const modal = document.getElementById('projectPreviewModal');
+        if (!modal.classList.contains('active')) return;
+        modal.classList.remove('active');
+        document.body.classList.remove('project-preview-open');
+        activeParentProject = null;
+        if (lastProjectTrigger && document.contains(lastProjectTrigger)) lastProjectTrigger.focus();
+    }
+
+    function renderParentProjectStage(project) {
+        const stage = document.getElementById('projectPreviewStage');
+        const fileUrl = project.fileUrl || '';
+        const mime = String(project.mimeType || '').toLowerCase();
+        stage.innerHTML = '';
+
+        if (fileUrl && (project.category === 'image' || mime.startsWith('image/'))) {
+            const image = document.createElement('img');
+            image.src = fileUrl;
+            image.alt = project.title || project.fileName || 'Student project';
+            stage.appendChild(image);
+            return;
+        }
+
+        if (fileUrl && (project.category === 'video' || mime.startsWith('video/'))) {
+            const video = document.createElement('video');
+            video.src = fileUrl;
+            video.controls = true;
+            video.preload = 'metadata';
+            stage.appendChild(video);
+            return;
+        }
+
+        if (fileUrl && mime.startsWith('audio/')) {
+            const audio = document.createElement('audio');
+            audio.src = fileUrl;
+            audio.controls = true;
+            stage.appendChild(audio);
+            return;
+        }
+
+        if (fileUrl && (project.category === 'pdf' || mime === 'application/pdf')) {
+            const frame = document.createElement('iframe');
+            frame.src = fileUrl;
+            frame.title = project.title || 'Project PDF preview';
+            stage.appendChild(frame);
+            return;
+        }
+
+        const placeholder = document.createElement('div');
+        placeholder.className = 'project-preview-placeholder';
+        const isLink = project.category === 'link' || (!fileUrl && !!project.liveUrl);
+        placeholder.innerHTML = `
+            <i class="fa-solid ${isLink ? 'fa-arrow-up-right-from-square' : 'fa-file-open'}"></i>
+            <strong>${isLink ? 'Live project link' : esc(project.fileName || project.title || 'Project file')}</strong>
+            <span>${isLink ? 'Use Visit Link or Open Live to view the full project.' : 'Use Open File to view or download the full project.'}</span>`;
+        stage.appendChild(placeholder);
+    }
+
+    async function loadParentRatings(authorId) {
+        parentRatingsError = false;
+        try {
+            const { data, error } = await sb.from('ratings')
+                .select('rater_id, author_id, score')
+                .eq('author_id', authorId);
+            if (error) throw error;
+            parentRatings = data || [];
+        } catch (error) {
+            parentRatings = [];
+            parentRatingsError = true;
+            console.warn('Could not load parent project ratings:', error);
+        }
+        if (activeParentProject && String(activeParentProject.authorId) === String(authorId)) {
+            renderParentProjectRating();
+        }
+    }
+
+    function renderParentProjectRating() {
+        const project = activeParentProject;
+        if (!project) return;
+
+        const rows = parentRatings.filter(row => String(row.author_id) === String(project.authorId));
+        const count = rows.length;
+        const total = rows.reduce((sum, row) => sum + Number(row.score || 0), 0);
+        const average = count ? total / count : 0;
+        const mine = me ? (rows.find(row => row.rater_id === me.id) || {}).score || 0 : 0;
+        const summary = document.getElementById('projectRatingSummary');
+        if (parentRatingsError) {
+            summary.textContent = 'Could not load ratings right now.';
+        } else {
+            summary.textContent = count
+                ? `${average.toFixed(1)} average from ${count} rating${count === 1 ? '' : 's'}${mine ? ` · You rated ${mine}` : ''}`
+                : 'No ratings yet.';
+        }
+
+        const stars = document.getElementById('projectRatingStars');
+        stars.innerHTML = '';
+        const canRate = !!me && String(me.id) !== String(project.authorId);
+        for (let score = 1; score <= 5; score++) {
+            const star = document.createElement('button');
+            star.type = 'button';
+            star.className = `project-rating-star${score <= mine ? ' rated' : ''}`;
+            star.disabled = !canRate;
+            star.setAttribute('aria-label', `Rate ${score} star${score === 1 ? '' : 's'}`);
+            star.setAttribute('aria-pressed', String(score <= mine));
+            star.innerHTML = `<i class="fa-solid fa-star"></i>`;
+            star.addEventListener('click', () => rateParentProject(project.authorId, score));
+            stars.appendChild(star);
+        }
+    }
+
+    async function rateParentProject(authorId, score) {
+        if (!me) {
+            alert('Please log in to rate student work.');
+            return;
+        }
+        if (String(me.id) === String(authorId)) {
+            alert("You can't rate your own work.");
+            return;
+        }
+
+        try {
+            const { error } = await sb.from('ratings').upsert({ rater_id: me.id, author_id: authorId, score });
+            if (error) throw error;
+            await loadParentRatings(authorId);
+        } catch (error) {
+            console.warn('Could not save the parent project rating:', error);
+            alert('Could not save your rating. Please try again.');
+        }
+    }
+
+    document.getElementById('closeProjectPreview').addEventListener('click', closeParentProject);
+    document.getElementById('closeProjectPreviewFooter').addEventListener('click', closeParentProject);
+    document.getElementById('projectPreviewModal').addEventListener('click', event => {
+        if (event.target.id === 'projectPreviewModal') closeParentProject();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeParentProject();
+    });
+
+    function renderRequests(links) {
+        const container = document.getElementById('requestList');
+
+        if (!links.length) {
+            container.innerHTML = '<div class="no-activity-msg" style="margin-top:10px;">No requests yet.</div>';
+            return;
+        }
+
+        container.innerHTML = links.map(link => {
+            const name = `${link.fname || ''} ${link.lname || ''}`.trim() || 'Student';
+            const pending = link.status === 'pending';
+            return `
+                <div class="request-item ${pending ? 'is-pending' : 'is-declined'}">
+                    <div>
+                        <div class="request-name">${esc(name)}</div>
+                        <div class="request-status">
+                            ${pending
+                                ? 'Waiting for your child to approve.'
+                                : 'Declined by your child.'}
+                        </div>
+                    </div>
+                    <i class="fa-solid ${pending ? 'fa-hourglass-half' : 'fa-circle-xmark'}"></i>
+                </div>`;
+        }).join('');
+    }
+
+    async function unlinkChild(linkId, name) {
+        if (!confirm(`Remove access to ${name}'s portfolio? They can approve a new request later.`)) return;
+
+        try {
+            await revokeParentLink(linkId);
+            await loadChildren();
+        } catch (error) {
+            alert(error.message || 'Could not remove this link.');
+        }
+    }
+</script>
+
+</body>
+</html>
