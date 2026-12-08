@@ -1425,8 +1425,29 @@ async function checkPlagiarism(files, metaText, options = {}) {
         cachePlagiarismResult(cacheKey, result);
         return result;
     } catch (err) {
-        console.warn('Originality check unavailable - upload can continue:', err.message || err);
-        const r = { checked: false, unavailable: true };
+        // Supabase reports every non-2xx answer as the generic message
+        // "Edge Function returned a non-2xx status code". Read the real HTTP
+        // status and body so the Console shows why (429 quota, 503 missing key,
+        // 502 Gemini failure, etc.) instead of hiding it.
+        let status = 0;
+        let detail = (err && err.message) || String(err);
+        try {
+            const response = err && (err.context || err.response);
+            if (response && typeof response.status === 'number') status = response.status;
+            if (response && typeof response.text === 'function') {
+                const bodyText = await response.text();
+                if (bodyText) {
+                    let parsed = bodyText;
+                    try {
+                        const json = JSON.parse(bodyText);
+                        parsed = json.detail || json.error || bodyText;
+                    } catch (e) { /* keep raw body */ }
+                    detail = `${detail} -> ${String(parsed).slice(0, 300)}`;
+                }
+            }
+        } catch (e) { /* ignore unreadable response body */ }
+        console.warn(`Originality check unavailable (status ${status || 'unknown'}) - upload can continue:`, detail);
+        const r = { checked: false, unavailable: true, status };
         cachePlagiarismResult(cacheKey, r);
         return r;
     }
