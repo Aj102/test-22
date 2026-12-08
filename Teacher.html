@@ -13,7 +13,7 @@
     <script src="transition.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="auth.js"></script>
-    <script src="safety.js?v=5"></script>
+    <script src="safety.js?v=6"></script>
     <link rel="stylesheet" href="theme.css">
     <link rel="stylesheet" href="responsive.css">
     <script src="theme.js"></script>
@@ -921,6 +921,13 @@
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo';
             const ok = await showPlagiarismWarning(originalityResult);
+            if (!ok) return;
+            btn.disabled = true;
+        }
+        if (plagiarismPictureUnchecked(originalityResult)) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo';
+            const ok = await showUncheckedPictureWarning(originalityResult);
             if (!ok) return;
             btn.disabled = true;
         }

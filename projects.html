@@ -13,7 +13,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="auth.js"></script>
-    <script src="safety.js?v=5"></script>
+    <script src="safety.js?v=6"></script>
     <style>
         .btn-qr-card {
             padding: 6px 9px;
@@ -2334,8 +2334,9 @@
         async function confirmOriginality(files, text, title) {
             submitArchiveBtn.textContent = 'Checking originality...';
             const result = await checkPlagiarism(files, text, { title });
-            if (!plagiarismNeedsReview(result)) return true;
-            return showPlagiarismWarning(result);
+            if (plagiarismNeedsReview(result)) return showPlagiarismWarning(result);
+            if (plagiarismPictureUnchecked(result)) return showUncheckedPictureWarning(result);
+            return true;
         }
 
         archiveForm.addEventListener('submit', async (e) => {

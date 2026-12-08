@@ -14,7 +14,7 @@
 
 // Build stamp: if this line is missing from the browser Console, the page is
 // still running an older copy of this file and the new checks cannot run.
-console.info('%c[safety.js] Loaded build 2026-12-08 - image originality v5', 'color:#0a7;font-weight:bold');
+console.info('%c[safety.js] Loaded build 2026-12-08 - image originality v6 (unchecked picture is reported)', 'color:#0a7;font-weight:bold');
 
 const SAFETY_FUNCTION = 'moderate-upload';
 const PLAGIARISM_FUNCTION = 'check-plagiarism';
@@ -1678,6 +1678,24 @@ async function reviewImageMatches(data, preparedImages) {
  * @returns {Promise<{checked: boolean, unavailable?: boolean, skipped?: boolean, risk?: string, score?: number, summary?: string, matches?: Array<object>}>}
  */
 async function checkPlagiarism(files, metaText, options = {}) {
+    // A picture was chosen, so the student must be told when it was never
+    // compared with the internet instead of being let through silently.
+    const pictureRequested = Array.from(files || []).some(isReverseSearchableImage);
+    const result = await runPlagiarismCheck(files, metaText, options);
+    if (pictureRequested && result && result.pictureChecked !== true) {
+        const why = result.skipped
+            ? 'the originality check never ran'
+            : result.unavailable
+                ? 'the picture checker could not be reached or its free credits are used up'
+                : 'the picture could not be prepared for the web check (JPG, PNG or WebP under 25 MB works best)';
+        console.warn(`[originality] PICTURE NOT CHECKED - ${why}. The upload is not blocked, but this picture was never compared with the internet.`);
+        result.pictureRequested = true;
+        result.pictureUnchecked = true;
+    }
+    return result;
+}
+
+async function runPlagiarismCheck(files, metaText, options = {}) {
     const text = await buildPlagiarismText(files, metaText);
     const fileInfo = Array.from(files || []).map(file => ({
         name: String(file.name || '').slice(0, 200),
@@ -1754,6 +1772,7 @@ async function checkPlagiarism(files, metaText, options = {}) {
 
         const result = {
             checked: true,
+            pictureChecked: data.imageChecked === true,
             risk: ['low', 'medium', 'high'].includes(data.risk) ? data.risk : 'medium',
             score: Number.isFinite(Number(data.score)) ? Math.max(0, Math.min(100, Math.round(Number(data.score)))) : null,
             summary: String(data.summary || '').slice(0, 400),
@@ -2400,6 +2419,36 @@ function showPlagiarismWarning(result) {
         cancelLabel: high ? 'Choose Another File' : 'Review & Revise',
         continueLabel: 'This is my original work',
         blocking: high
+    });
+}
+
+/**
+ * True when a picture was uploaded but the web comparison did not happen, so the
+ * student must be told instead of being quietly allowed through.
+ */
+function plagiarismPictureUnchecked(result) {
+    return !!result && result.pictureRequested === true && result.pictureChecked !== true;
+}
+
+/**
+ * Shown when a picture was chosen but never compared with the internet. It is a
+ * warning, not a block: a checker outage must not stop an honest upload.
+ */
+function showUncheckedPictureWarning(result) {
+    const why = result?.skipped
+        ? 'The originality check was skipped because there was not enough to check.'
+        : result?.unavailable
+            ? 'The picture checker could not be reached, or its free monthly credits are used up.'
+            : 'The picture could not be prepared for the web check. Use a JPG, PNG or WebP under 25 MB.';
+    return showIntegrityDialog({
+        title: 'Picture Was Not Checked',
+        subtitle: 'Your upload can continue, but this picture was NOT compared with the internet, so a copied photo would not be caught.',
+        riskText: 'Picture check did not run: NOT CHECKED',
+        riskClass: 'medium',
+        reasons: [why],
+        note: 'Continue only if the picture is yours. If you found it online, choose your own file or cite the source.',
+        cancelLabel: 'Choose Another File',
+        continueLabel: 'Continue without the check'
     });
 }
 
