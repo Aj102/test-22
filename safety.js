@@ -14,7 +14,7 @@
 
 // Build stamp: if this line is missing from the browser Console, the page is
 // still running an older copy of this file and the new checks cannot run.
-console.info('%c[safety.js] Loaded build 2026-12-08 - file originality v4', 'color:#0a7;font-weight:bold');
+console.info('%c[safety.js] Loaded build 2026-12-08 - image originality v5', 'color:#0a7;font-weight:bold');
 
 const SAFETY_FUNCTION = 'moderate-upload';
 const PLAGIARISM_FUNCTION = 'check-plagiarism';
@@ -1366,10 +1366,9 @@ async function buildPlagiarismText(files, metaText) {
                 const raw = await file.slice(0, 20000).text();
                 texts.push(raw.slice(0, 6000));
             } else {
-                // Media, archives and any other binary file cannot be read as text,
-                // but their name (plus title/description) is still searchable on
-                // the public web, so contribute it to the originality check.
-                texts.push(`Uploaded file: ${file.name}`);
+                // Media, archives and any other binary file cannot be read as text.
+                // The file name is deliberately not searched: pictures are compared
+                // by how they look in the reverse image check below.
             }
         } catch (err) {
             console.warn(`Originality check could not read ${file.name}:`, err.message || err);
@@ -1380,22 +1379,10 @@ async function buildPlagiarismText(files, metaText) {
 }
 
 /* ---------- copied-file origin check (local, costs no search credits) ---------- */
-// A file saved from the internet keeps traces of where it came from: the stock
-// agency or image host in its name, a CDN hash, a website-resized name, or
-// licensing metadata inside the image. These are checked locally, so a copied
-// file is blocked immediately even when the web search cannot run.
-const WEB_FILE_NAME_PATTERN = /(shutterstock|istockphoto|istock|gettyimages|getty|depositphotos|dreamstime|123rf|alamy|adobe\s?stock|stock\.adobe|freepik|pngtree|vecteezy|envato|bigstock|canstock|stocksy|zoonar|agefotostock|pixtastock|photodune|vectorstock|pexels|unsplash|pixabay|wikimedia|wikipedia|flickr|pinimg|pinterest|tumblr|blogspot|wp-content|wordpress|wixstatic|squarespace|googleusercontent|ggpht|gstatic|fbcdn|cdninstagram|tiktokcdn|ytimg|maxresdefault|hqdefault|imgur|postimg|ibb\.co|twimg|tenor|giphy|cloudfront|akamaihd|shopifycdn)/i;
-const BROWSER_DOWNLOAD_NAME = /^(download|downloaded|file|file download|images?|image search|search result|unnamed|untitled)( \(\d+\))?$/;
+// A file saved from the internet can keep traces of where it came from inside
+// the image itself (XMP/IPTC licensing, "derived from" links). The file name is
+// not used: a picture is judged by how it looks, through the web check below.
 const IMAGE_CREDIT_PATTERN = /(getty images|shutterstock|istockphoto|adobe stock|depositphotos|dreamstime|alamy|123rf|pexels|unsplash|pixabay|reuters|associated press|ap images|flickr|stockphoto)/i;
-
-function baseFileName(name) {
-    return String(name || '')
-        .replace(/\.[a-z0-9]{2,5}$/i, '')
-        .replace(/[_-]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .toLowerCase();
-}
 
 // Reads the start of an image and reports the origin hints written inside it.
 // XMP and IPTC live near the start of a JPEG/PNG, so 200 KB is plenty.
@@ -1428,48 +1415,11 @@ async function readImageMetadataHints(file) {
 }
 
 /**
- * Decides from the uploaded files themselves whether they were copied from the
- * internet: source names, CDN names, browser download names and licensing
- * metadata. Returns { risk: 'high' | 'medium', reason } or null.
+ * Reads the origin traces stored inside an image (licensing and "derived from"
+ * metadata). Returns { risk: 'high' | 'medium', reason } or null.
  */
 async function inspectFileOrigin(files) {
-    const list = Array.from(files || []);
-
-    for (const file of list) {
-        const name = String(file.name || '');
-        if (name && WEB_FILE_NAME_PATTERN.test(name)) {
-            return {
-                risk: 'high',
-                reason: `The file name "${name.slice(0, 80)}" carries the name of a stock photo or image website, so this file was downloaded from the internet rather than made by you. Choose a file you made yourself, or ask your teacher about permission and citation.`
-            };
-        }
-    }
-
-    for (const file of list) {
-        const name = String(file.name || '');
-        const base = baseFileName(name);
-        if (!base) continue;
-        if (BROWSER_DOWNLOAD_NAME.test(base)) {
-            return {
-                risk: 'high',
-                reason: `The file name "${name.slice(0, 80)}" is the default name a browser gives to a downloaded file. If you made this file yourself, rename it to your project name (for example MyPoster.jpg) and upload it again.`
-            };
-        }
-        if (/^[0-9a-f]{20,}$/.test(base.replace(/[^a-z0-9]/g, ''))) {
-            return {
-                risk: 'high',
-                reason: `The file name "${name.slice(0, 80)}" is a random code that image websites give to the files they host, so this file was saved from a website. Choose a file you made yourself.`
-            };
-        }
-        if (/( \d{2,4}x\d{2,4}| scaled| resized)$/.test(base)) {
-            return {
-                risk: 'medium',
-                reason: `The file name "${name.slice(0, 80)}" looks like a copy that a website resized for the web. If you made this file yourself, rename it to your project name and upload it again.`
-            };
-        }
-    }
-
-    for (const file of list) {
+    for (const file of Array.from(files || [])) {
         const hints = await readImageMetadataHints(file);
         if (!hints) continue;
         if (/derived from https?:|licensing metadata|credit metadata/i.test(hints)) {
@@ -1499,10 +1449,232 @@ function originalityOriginResult(origin) {
     };
 }
 
+/* ---------- reverse image search (the picture itself, compared with the web) ---------- */
+// The image is shrunk to something the free reverse-image service accepts (JPG
+// under 500 KB) and its 64-bit visual fingerprint is computed locally. A copy
+// that was only resized or re-saved still matches that fingerprint.
+const REVERSE_IMAGE_MAX_FILES = 2;
+const REVERSE_IMAGE_MAX_SIDE = 1000;
+const REVERSE_IMAGE_MAX_BYTES = 480000;
+const REVERSE_IMAGE_HASH_DISTANCE = 6;
+
+function isReverseSearchableImage(file) {
+    return !!file && /^image\/(jpe?g|png|webp)$/i.test(String(file.type || ''));
+}
+
+async function loadSearchImage(source) {
+    if (typeof source === 'string') {
+        const response = await fetch(source);
+        if (!response.ok) throw new Error('The matching image could not be loaded.');
+        return loadSearchImage(await response.blob());
+    }
+    if (typeof createImageBitmap === 'function') return createImageBitmap(source);
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(source);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('The image could not be read.')); };
+        img.src = url;
+    });
+}
+
+function imageSize(image) {
+    return {
+        width: Math.max(1, Number(image.naturalWidth || image.width) || 1),
+        height: Math.max(1, Number(image.naturalHeight || image.height) || 1)
+    };
+}
+
+function drawImageOnCanvas(image, width, height) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('The browser could not read this image.');
+    context.drawImage(image, 0, 0, width, height);
+    return canvas;
+}
+
+function canvasToJpeg(canvas, quality) {
+    return new Promise(resolve => {
+        if (typeof canvas.toBlob !== 'function') {
+            resolve(null);
+            return;
+        }
+        canvas.toBlob(resolve, 'image/jpeg', quality);
+    });
+}
+
+function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+        reader.onerror = () => reject(new Error('The image could not be read.'));
+        reader.readAsDataURL(blob);
+    });
+}
+
+// Difference hash of what the picture looks like: 64 bits from the brightness
+// changes across a 9x8 grey version. Two copies of one image stay within a few
+// bits of each other, even when one was resized or re-compressed.
+function visualHash(image) {
+    const canvas = drawImageOnCanvas(image, 9, 8);
+    const { data } = canvas.getContext('2d').getImageData(0, 0, 9, 8);
+    const brightness = (x, y) => {
+        const i = (y * 9 + x) * 4;
+        return data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+    };
+    let bits = '';
+    for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+            bits += brightness(x, y) > brightness(x + 1, y) ? '1' : '0';
+        }
+    }
+    return bits;
+}
+
+function visualHashDistance(a, b) {
+    if (!a || !b || a.length !== b.length) return 64;
+    let different = 0;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) different++;
+    return different;
+}
+
+async function prepareReverseSearchImage(file) {
+    const bitmap = await loadSearchImage(file);
+    try {
+        const { width, height } = imageSize(bitmap);
+        const longest = Math.max(width, height);
+        const scale = Math.min(1, REVERSE_IMAGE_MAX_SIDE / longest);
+        const startWidth = Math.max(1, Math.round(width * scale));
+        const startHeight = Math.max(1, Math.round(height * scale));
+
+        const attempts = [
+            [startWidth, startHeight, 0.8],
+            [Math.round(startWidth * 0.75), Math.round(startHeight * 0.75), 0.7],
+            [Math.round(startWidth * 0.55), Math.round(startHeight * 0.55), 0.6]
+        ];
+
+        for (const [w, h, quality] of attempts) {
+            const canvas = drawImageOnCanvas(bitmap, Math.max(1, w), Math.max(1, h));
+            const blob = await canvasToJpeg(canvas, quality);
+            if (blob && blob.size <= REVERSE_IMAGE_MAX_BYTES) {
+                return {
+                    data: await blobToBase64(blob),
+                    hash: visualHash(bitmap),
+                    aspect: width / height
+                };
+            }
+        }
+        return null;
+    } finally {
+        if (typeof bitmap.close === 'function') bitmap.close();
+    }
+}
+
+async function prepareReverseSearchImages(files) {
+    const images = Array.from(files || []).filter(isReverseSearchableImage).slice(0, REVERSE_IMAGE_MAX_FILES);
+    const prepared = [];
+    for (const file of images) {
+        try {
+            const item = await prepareReverseSearchImage(file);
+            if (item) prepared.push({ ...item, name: String(file.name || 'photo.jpg').slice(0, 120) });
+        } catch (err) {
+            console.warn('[originality] This image could not be prepared for the web check:', err.message || err);
+        }
+    }
+    return prepared;
+}
+
+// True when a page's picture is the same picture as the upload: same shape and
+// only a few bits apart, i.e. the same file resized or re-saved.
+async function isSamePicture(thumbnail, preparedImages) {
+    if (!thumbnail || !preparedImages.length) return false;
+    const image = await loadSearchImage(thumbnail);
+    try {
+        const { width, height } = imageSize(image);
+        const aspect = width / height;
+        const hash = visualHash(image);
+        return preparedImages.some(item =>
+            item.aspect > 0 &&
+            Math.abs(item.aspect / aspect - 1) <= 0.12 &&
+            visualHashDistance(item.hash, hash) <= REVERSE_IMAGE_HASH_DISTANCE
+        );
+    } finally {
+        if (typeof image.close === 'function') image.close();
+    }
+}
+
 /**
- * Runs a web-backed similarity check for project text and document contents.
- * This is a warning aid, not a plagiarism verdict: short entries are skipped,
- * and an unavailable check never blocks an upload.
+ * Turns the reverse image search answer into a verdict. A published copy of the
+ * same picture is blocking; pictures that merely look alike are only a warning.
+ */
+async function reviewImageMatches(data, preparedImages) {
+    const exact = (Array.isArray(data?.imageMatches) ? data.imageMatches : [])
+        .map(match => ({
+            title: String(match?.title || 'Matching page').slice(0, 160),
+            url: plagiarismSafeUrl(match?.url),
+            evidence: '',
+            similarity: String(match?.similarity || 'The same picture appears on this page.').slice(0, 120)
+        }))
+        .filter(match => match.url);
+
+    if (exact.length) {
+        return {
+            checked: true,
+            risk: 'high',
+            similarCount: 0,
+            summary: `This exact picture is already published on the internet (${exact.length} page${exact.length === 1 ? '' : 's'} found), so it was not uploaded. Using a picture from the internet as your own work is plagiarism.`,
+            matches: exact.slice(0, 5)
+        };
+    }
+
+    const similar = Array.isArray(data?.similarMatches) ? data.similarMatches : [];
+    let similarCount = 0;
+    for (const item of similar.slice(0, 6)) {
+        const page = {
+            title: String(item?.title || 'Similar image').slice(0, 160),
+            url: plagiarismSafeUrl(item?.url)
+        };
+        if (!page.url) continue;
+        similarCount++;
+
+        let identical = false;
+        try {
+            identical = await isSamePicture(item?.thumbnail, preparedImages);
+        } catch (err) {
+            identical = false;
+        }
+
+        if (identical) {
+            return {
+                checked: true,
+                risk: 'high',
+                similarCount,
+                summary: 'This is the same picture that is already published on the internet (it was only resized or re-saved), so it was not uploaded. Using a picture from the internet as your own work is plagiarism.',
+                matches: [{ ...page, evidence: '', similarity: 'The same picture appears on this page.' }]
+            };
+        }
+    }
+
+    if (similarCount) {
+        return {
+            checked: true,
+            risk: 'medium',
+            similarCount,
+            summary: 'This picture looks like images that are already on the internet. If you took or drew it yourself you can continue; if you found it online, choose your own file or cite the source.',
+            matches: []
+        };
+    }
+
+    return { checked: !!data?.imageChecked, risk: 'low', similarCount: 0, summary: '', matches: [] };
+}
+
+/**
+ * Runs a web-backed originality check: the uploaded pictures are compared with
+ * the public web by how they look, and readable text word by word. This is a
+ * warning aid, not a plagiarism verdict, and an unavailable check never blocks
+ * an upload.
  * @returns {Promise<{checked: boolean, unavailable?: boolean, skipped?: boolean, risk?: string, score?: number, summary?: string, matches?: Array<object>}>}
  */
 async function checkPlagiarism(files, metaText, options = {}) {
@@ -1522,6 +1694,10 @@ async function checkPlagiarism(files, metaText, options = {}) {
     }
     if (origin) console.info(`[originality] File origin warning: ${origin.reason}`);
 
+    // Compare what the pictures look like with the public web. A copied photo is
+    // recognised from its pixels and from Google Lens matches, never from its name.
+    const preparedImages = await prepareReverseSearchImages(files);
+
     // The uploaded file drives this check: a photo, scan, video or archive has
     // no readable text, but its name and origin still reveal a downloaded copy.
     console.info(
@@ -1535,7 +1711,8 @@ async function checkPlagiarism(files, metaText, options = {}) {
     }
 
     // Reuse a cached result for identical files and text to avoid burning free search credits.
-    const cacheKey = String(options.title || '') + '\u0000' + fileInfo.map(file => file.name).join('|') + '\u0000' + (origin?.reason || '') + '\u0000' + text;
+    const imageKey = preparedImages.map(item => item.hash).join('|');
+    const cacheKey = String(options.title || '') + '\u0000' + imageKey + '\u0000' + (origin?.reason || '') + '\u0000' + text;
     const cached = getCachedPlagiarismResult(cacheKey);
     if (cached) {
         console.info('[originality] Reused the cached result for this exact text.');
@@ -1559,7 +1736,8 @@ async function checkPlagiarism(files, metaText, options = {}) {
             body: {
                 text,
                 title: String(options.title || '').slice(0, 200),
-                files: fileInfo
+                files: fileInfo,
+                images: preparedImages.map(item => ({ name: item.name, type: 'image/jpeg', data: item.data }))
             }
         });
         if (error || !data || data.error) throw error || new Error(data?.error || 'Unavailable');
@@ -1581,9 +1759,25 @@ async function checkPlagiarism(files, metaText, options = {}) {
             summary: String(data.summary || '').slice(0, 400),
             matches
         };
+        // The picture itself decides: an exact Lens match, or a page whose
+        // picture is visually identical, is a copied file and must be blocked.
+        const imageVerdict = await reviewImageMatches(data, preparedImages);
+        if (imageVerdict.risk === 'high') {
+            result.risk = 'high';
+            result.score = 95;
+            result.summary = imageVerdict.summary;
+            result.matches = imageVerdict.matches;
+            result.origin = 'image';
+        } else if (imageVerdict.risk === 'medium' && result.risk === 'low') {
+            result.risk = 'medium';
+            result.score = 45;
+            result.summary = `${imageVerdict.summary} ${result.summary}`.slice(0, 400);
+            result.origin = 'image';
+        }
+
         console.info(
-            `[originality] Result (${data.version || 'unknown version'}): ${result.risk} risk, score ${result.score ?? 'n/a'}, ${matches.length} matching page(s).`,
-            matches.map(match => match.url)
+            `[originality] Result (${data.version || 'unknown version'}): ${result.risk} risk, score ${result.score ?? 'n/a'}, ${result.matches.length} matching page(s), ${imageVerdict.checked ? `${imageVerdict.similarCount} visually similar image(s)` : 'image check not run'}.`,
+            result.matches.map(match => match.url)
         );
         // The file itself says it came from the web, even when no page matched.
         if (origin && result.risk === 'low') {
