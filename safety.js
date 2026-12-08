@@ -14,7 +14,7 @@
 
 // Build stamp: if this line is missing from the browser Console, the page is
 // still running an older copy of this file and the new checks cannot run.
-console.info('%c[safety.js] Loaded build 2026-12-08 - file originality v3', 'color:#0a7;font-weight:bold');
+console.info('%c[safety.js] Loaded build 2026-12-08 - file originality v4', 'color:#0a7;font-weight:bold');
 
 const SAFETY_FUNCTION = 'moderate-upload';
 const PLAGIARISM_FUNCTION = 'check-plagiarism';
@@ -1379,6 +1379,126 @@ async function buildPlagiarismText(files, metaText) {
     return texts.filter(Boolean).join('\n').replace(/\s+/g, ' ').trim().slice(0, PLAGIARISM_MAX_CHARS);
 }
 
+/* ---------- copied-file origin check (local, costs no search credits) ---------- */
+// A file saved from the internet keeps traces of where it came from: the stock
+// agency or image host in its name, a CDN hash, a website-resized name, or
+// licensing metadata inside the image. These are checked locally, so a copied
+// file is blocked immediately even when the web search cannot run.
+const WEB_FILE_NAME_PATTERN = /(shutterstock|istockphoto|istock|gettyimages|getty|depositphotos|dreamstime|123rf|alamy|adobe\s?stock|stock\.adobe|freepik|pngtree|vecteezy|envato|bigstock|canstock|stocksy|zoonar|agefotostock|pixtastock|photodune|vectorstock|pexels|unsplash|pixabay|wikimedia|wikipedia|flickr|pinimg|pinterest|tumblr|blogspot|wp-content|wordpress|wixstatic|squarespace|googleusercontent|ggpht|gstatic|fbcdn|cdninstagram|tiktokcdn|ytimg|maxresdefault|hqdefault|imgur|postimg|ibb\.co|twimg|tenor|giphy|cloudfront|akamaihd|shopifycdn)/i;
+const BROWSER_DOWNLOAD_NAME = /^(download|downloaded|file|file download|images?|image search|search result|unnamed|untitled)( \(\d+\))?$/;
+const IMAGE_CREDIT_PATTERN = /(getty images|shutterstock|istockphoto|adobe stock|depositphotos|dreamstime|alamy|123rf|pexels|unsplash|pixabay|reuters|associated press|ap images|flickr|stockphoto)/i;
+
+function baseFileName(name) {
+    return String(name || '')
+        .replace(/\.[a-z0-9]{2,5}$/i, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+}
+
+// Reads the start of an image and reports the origin hints written inside it.
+// XMP and IPTC live near the start of a JPEG/PNG, so 200 KB is plenty.
+async function readImageMetadataHints(file) {
+    if (!file || !/^image\//i.test(file.type || '')) return '';
+    try {
+        const buffer = await file.slice(0, 200000).arrayBuffer();
+        const raw = new TextDecoder('latin1').decode(buffer);
+        const hints = [];
+
+        const derived = /xmpMM:DerivedFrom[\s\S]{0,240}/i.exec(raw);
+        if (derived) {
+            const url = /https?:\/\/[\x21-\x7e]{6,120}/.exec(derived[0]);
+            hints.push(url ? `derived from ${url[0]}` : 'derived from another document');
+        }
+
+        const agency = IMAGE_CREDIT_PATTERN.exec(raw);
+        if (agency) hints.push(`licensing metadata: ${agency[0]}`);
+
+        const credit = /(plus:Licensor|photoshop:Credit|xmpRights:WebStatement)[\s\S]{0,140}/i.exec(raw);
+        if (credit) {
+            const value = credit[0].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+            if (value) hints.push(`credit metadata: ${value}`);
+        }
+
+        return hints.join('; ').slice(0, 400);
+    } catch (err) {
+        return '';
+    }
+}
+
+/**
+ * Decides from the uploaded files themselves whether they were copied from the
+ * internet: source names, CDN names, browser download names and licensing
+ * metadata. Returns { risk: 'high' | 'medium', reason } or null.
+ */
+async function inspectFileOrigin(files) {
+    const list = Array.from(files || []);
+
+    for (const file of list) {
+        const name = String(file.name || '');
+        if (name && WEB_FILE_NAME_PATTERN.test(name)) {
+            return {
+                risk: 'high',
+                reason: `The file name "${name.slice(0, 80)}" carries the name of a stock photo or image website, so this file was downloaded from the internet rather than made by you. Choose a file you made yourself, or ask your teacher about permission and citation.`
+            };
+        }
+    }
+
+    for (const file of list) {
+        const name = String(file.name || '');
+        const base = baseFileName(name);
+        if (!base) continue;
+        if (BROWSER_DOWNLOAD_NAME.test(base)) {
+            return {
+                risk: 'high',
+                reason: `The file name "${name.slice(0, 80)}" is the default name a browser gives to a downloaded file. If you made this file yourself, rename it to your project name (for example MyPoster.jpg) and upload it again.`
+            };
+        }
+        if (/^[0-9a-f]{20,}$/.test(base.replace(/[^a-z0-9]/g, ''))) {
+            return {
+                risk: 'high',
+                reason: `The file name "${name.slice(0, 80)}" is a random code that image websites give to the files they host, so this file was saved from a website. Choose a file you made yourself.`
+            };
+        }
+        if (/( \d{2,4}x\d{2,4}| scaled| resized)$/.test(base)) {
+            return {
+                risk: 'medium',
+                reason: `The file name "${name.slice(0, 80)}" looks like a copy that a website resized for the web. If you made this file yourself, rename it to your project name and upload it again.`
+            };
+        }
+    }
+
+    for (const file of list) {
+        const hints = await readImageMetadataHints(file);
+        if (!hints) continue;
+        if (/derived from https?:|licensing metadata|credit metadata/i.test(hints)) {
+            return {
+                risk: 'high',
+                reason: `The image itself records where it came from: ${hints}. A photo you took yourself does not carry that information, so this looks like a copy downloaded from the internet. Choose a photo you took yourself.`
+            };
+        }
+        return {
+            risk: 'medium',
+            reason: `The image's metadata says it was made from another document: ${hints}. Upload it only if you have the right to use it, and cite the original source.`
+        };
+    }
+
+    return null;
+}
+
+function originalityOriginResult(origin) {
+    const high = origin?.risk === 'high';
+    return {
+        checked: true,
+        risk: high ? 'high' : 'medium',
+        score: high ? 95 : 45,
+        summary: origin?.reason || 'This file may have been downloaded from the internet.',
+        matches: [],
+        origin: 'file'
+    };
+}
+
 /**
  * Runs a web-backed similarity check for project text and document contents.
  * This is a warning aid, not a plagiarism verdict: short entries are skipped,
@@ -1392,6 +1512,16 @@ async function checkPlagiarism(files, metaText, options = {}) {
         type: String(file.type || '').slice(0, 100),
         size: Number(file.size) || 0
     }));
+
+    // Check the files themselves first: a copied file is blocked here, without
+    // waiting for a web search that may be out of credits or offline.
+    const origin = await inspectFileOrigin(files);
+    if (origin && origin.risk === 'high') {
+        console.info(`[originality] Blocked, the file was copied from the internet: ${origin.reason}`);
+        return originalityOriginResult(origin);
+    }
+    if (origin) console.info(`[originality] File origin warning: ${origin.reason}`);
+
     // The uploaded file drives this check: a photo, scan, video or archive has
     // no readable text, but its name and origin still reveal a downloaded copy.
     console.info(
@@ -1405,7 +1535,7 @@ async function checkPlagiarism(files, metaText, options = {}) {
     }
 
     // Reuse a cached result for identical files and text to avoid burning free search credits.
-    const cacheKey = String(options.title || '') + '\u0000' + fileInfo.map(file => file.name).join('|') + '\u0000' + text;
+    const cacheKey = String(options.title || '') + '\u0000' + fileInfo.map(file => file.name).join('|') + '\u0000' + (origin?.reason || '') + '\u0000' + text;
     const cached = getCachedPlagiarismResult(cacheKey);
     if (cached) {
         console.info('[originality] Reused the cached result for this exact text.');
@@ -1414,6 +1544,11 @@ async function checkPlagiarism(files, metaText, options = {}) {
 
     if (typeof sb === 'undefined' || !sb?.functions) {
         console.warn('[originality] Supabase client is not available on this page, so the web comparison was skipped.');
+        if (origin) {
+            const r = originalityOriginResult(origin);
+            cachePlagiarismResult(cacheKey, r);
+            return r;
+        }
         const r = { checked: false, unavailable: true };
         cachePlagiarismResult(cacheKey, r);
         return r;
@@ -1450,6 +1585,13 @@ async function checkPlagiarism(files, metaText, options = {}) {
             `[originality] Result (${data.version || 'unknown version'}): ${result.risk} risk, score ${result.score ?? 'n/a'}, ${matches.length} matching page(s).`,
             matches.map(match => match.url)
         );
+        // The file itself says it came from the web, even when no page matched.
+        if (origin && result.risk === 'low') {
+            result.risk = 'medium';
+            result.score = 45;
+            result.summary = `${origin.reason} ${result.summary}`.slice(0, 400);
+            result.origin = 'file';
+        }
         cachePlagiarismResult(cacheKey, result);
         return result;
     } catch (err) {
@@ -1475,6 +1617,11 @@ async function checkPlagiarism(files, metaText, options = {}) {
             }
         } catch (e) { /* ignore unreadable response body */ }
         console.warn(`Originality check unavailable (status ${status || 'unknown'}) - upload can continue:`, detail);
+        if (origin) {
+            const r = originalityOriginResult(origin);
+            cachePlagiarismResult(cacheKey, r);
+            return r;
+        }
         const r = { checked: false, unavailable: true, status };
         cachePlagiarismResult(cacheKey, r);
         return r;
