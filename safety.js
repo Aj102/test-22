@@ -14,10 +14,12 @@
 
 const SAFETY_FUNCTION = 'moderate-upload';
 const PLAGIARISM_FUNCTION = 'check-plagiarism';
-const PLAGIARISM_MIN_CHARS = 300;
+// Short entries cannot be compared meaningfully, but a project file copied from
+// the web can still be caught from a short description plus the document text.
+const PLAGIARISM_MIN_CHARS = 150;
 const PLAGIARISM_MAX_CHARS = 6000;
 // Client-side cache of recent originality results so repeated submissions of
-// the same text do not burn Gemini quota. Cleared on page reload.
+// the same text do not burn free search credits. Cleared on page reload.
 const PLAGIARISM_CACHE = new Map();
 const PLAGIARISM_CACHE_MAX = 20;
 // Cache entries: { result, expiresAt }. Successful results persist for the session;
@@ -212,14 +214,14 @@ async function extractPdfText(file) {
     const doc = await pdfjs.getDocument({ data, disableAutoFetch: true, isEvalSupported: false }).promise;
 
     const pages = [];
-    const pageCount = Math.min(doc.numPages, 3);
+    const pageCount = Math.min(doc.numPages, 5);
     for (let p = 1; p <= pageCount; p++) {
         const page = await doc.getPage(p);
         const content = await page.getTextContent();
         pages.push(content.items.map(item => item.str || '').join(' '));
-        if (pages.join(' ').length > 2500) break;
+        if (pages.join(' ').length > 6000) break;
     }
-    return pages.join('\n').slice(0, 2500);
+    return pages.join('\n').slice(0, 6000);
 }
 
 async function extractDocxText(file) {
@@ -229,7 +231,7 @@ async function extractDocxText(file) {
     if (!entry) return '';
     const xml = await entry.async('string');
     const parsed = new DOMParser().parseFromString(xml, 'application/xml');
-    return (parsed.documentElement.textContent || '').replace(/\s+/g, ' ').slice(0, 2500);
+    return (parsed.documentElement.textContent || '').replace(/\s+/g, ' ').slice(0, 6000);
 }
 
 /* ---------- payload builder ---------- */
@@ -1358,7 +1360,7 @@ async function buildPlagiarismText(files, metaText) {
 
             if (SAFETY_TEXT_EXTENSIONS.test(file.name) || type.startsWith('text/')) {
                 const raw = await file.slice(0, 20000).text();
-                texts.push(raw.slice(0, 3000));
+                texts.push(raw.slice(0, 6000));
             } else {
                 // Media, archives and any other binary file cannot be read as text,
                 // but their name (plus title/description) is still searchable on
@@ -1381,16 +1383,33 @@ async function buildPlagiarismText(files, metaText) {
  */
 async function checkPlagiarism(files, metaText, options = {}) {
     const text = await buildPlagiarismText(files, metaText);
-    if (text.length < PLAGIARISM_MIN_CHARS) {
+    const fileInfo = Array.from(files || []).map(file => ({
+        name: String(file.name || '').slice(0, 200),
+        type: String(file.type || '').slice(0, 100),
+        size: Number(file.size) || 0
+    }));
+    // The uploaded file drives this check: a photo, scan, video or archive has
+    // no readable text, but its name and origin still reveal a downloaded copy.
+    console.info(
+        `[originality] Checking ${fileInfo.length} uploaded file(s) and ${text.length} character(s) of readable text.`,
+        fileInfo.map(file => file.name)
+    );
+
+    if (!fileInfo.length && text.length < PLAGIARISM_MIN_CHARS) {
+        console.info(`[originality] Skipped: no file was chosen and there are fewer than ${PLAGIARISM_MIN_CHARS} readable characters.`);
         return { checked: false, skipped: true, reason: 'Add more written detail to run an originality check.' };
     }
 
-    // Reuse a cached result for identical text to avoid burning free Gemini quota.
-    const cacheKey = String(options.title || '') + '\u0000' + text;
+    // Reuse a cached result for identical files and text to avoid burning free search credits.
+    const cacheKey = String(options.title || '') + '\u0000' + fileInfo.map(file => file.name).join('|') + '\u0000' + text;
     const cached = getCachedPlagiarismResult(cacheKey);
-    if (cached) return cached;
+    if (cached) {
+        console.info('[originality] Reused the cached result for this exact text.');
+        return cached;
+    }
 
     if (typeof sb === 'undefined' || !sb?.functions) {
+        console.warn('[originality] Supabase client is not available on this page, so the web comparison was skipped.');
         const r = { checked: false, unavailable: true };
         cachePlagiarismResult(cacheKey, r);
         return r;
@@ -1400,7 +1419,8 @@ async function checkPlagiarism(files, metaText, options = {}) {
         const { data, error } = await sb.functions.invoke(PLAGIARISM_FUNCTION, {
             body: {
                 text,
-                title: String(options.title || '').slice(0, 200)
+                title: String(options.title || '').slice(0, 200),
+                files: fileInfo
             }
         });
         if (error || !data || data.error) throw error || new Error(data?.error || 'Unavailable');
@@ -1415,13 +1435,17 @@ async function checkPlagiarism(files, metaText, options = {}) {
             }))
             .filter(match => match.url);
 
-                const result = {
+        const result = {
             checked: true,
             risk: ['low', 'medium', 'high'].includes(data.risk) ? data.risk : 'medium',
             score: Number.isFinite(Number(data.score)) ? Math.max(0, Math.min(100, Math.round(Number(data.score)))) : null,
             summary: String(data.summary || '').slice(0, 400),
             matches
         };
+        console.info(
+            `[originality] Result (${data.version || 'unknown version'}): ${result.risk} risk, score ${result.score ?? 'n/a'}, ${matches.length} matching page(s).`,
+            matches.map(match => match.url)
+        );
         cachePlagiarismResult(cacheKey, result);
         return result;
     } catch (err) {
@@ -1961,7 +1985,13 @@ function showIntegrityDialog(options = {}) {
 
     overlay.querySelector('.safety-note').textContent = options.note || '';
     overlay.querySelector('[data-choice="cancel"]').textContent = options.cancelLabel || 'Review & Revise';
-    overlay.querySelector('[data-choice="continue"]').textContent = options.continueLabel || 'Continue';
+
+    const continueBtn = overlay.querySelector('[data-choice="continue"]');
+    continueBtn.textContent = options.continueLabel || 'Continue';
+    // A blocking dialog (a file that is already on the internet) offers no
+    // "continue anyway" choice: the student must choose another file.
+    continueBtn.hidden = !!options.blocking;
+    continueBtn.style.display = options.blocking ? 'none' : '';
 
     return new Promise(resolve => {
         let settled = false;
@@ -1997,11 +2027,14 @@ function showIntegrityDialog(options = {}) {
 }
 
 /**
- * Shows possible web matches and resolves true only when the student confirms
- * the work is original. Resolves false to keep editing.
+ * Shows the files that already exist on the internet. A high-risk match is
+ * blocking: it resolves false and offers no "continue anyway" button, because
+ * uploading a copy is plagiarism. A medium match can still be confirmed as the
+ * student's own work.
  */
 function showPlagiarismWarning(result) {
-    const risk = result?.risk === 'high' ? 'high' : 'medium';
+    const high = result?.risk === 'high';
+    const risk = high ? 'high' : 'medium';
     const scoreText = Number.isFinite(result?.score) ? ` (${result.score}% similarity signal)` : '';
     const matches = Array.isArray(result?.matches) ? result.matches : [];
     const reasons = matches.length
@@ -2009,14 +2042,19 @@ function showPlagiarismWarning(result) {
         : [result?.summary || 'A possible text similarity was found, but no source link was returned.'];
 
     return showIntegrityDialog({
-        title: 'Originality Check',
-        subtitle: 'A web search found wording that may overlap with material already online. This is a warning, not a verdict.',
-        riskText: `Web similarity risk: ${risk.toUpperCase()}${scoreText}`,
+        title: high ? 'Choose Another File' : 'Originality Check',
+        subtitle: high
+            ? 'This file already exists on the internet. Uploading it as your own project is plagiarism, so it was not saved.'
+            : 'A web search found wording that may overlap with material already online. This is a warning, not a verdict.',
+        riskText: `${high ? 'Copied file' : 'Web similarity risk'}: ${risk.toUpperCase()}${scoreText}`,
         riskClass: risk,
         reasons,
-        note: 'Nothing has been uploaded. Cite every source and rewrite copied passages in your own words. Automated web checks cannot prove plagiarism or find every source.',
-        cancelLabel: 'Review & Revise',
-        continueLabel: 'This is my original work'
+        note: high
+            ? 'Nothing has been uploaded. Choose a file you made yourself, or ask your teacher about permission and citation before using someone else\'s work.'
+            : 'Nothing has been uploaded. Cite every source and rewrite copied passages in your own words. Automated web checks cannot prove plagiarism or find every source.',
+        cancelLabel: high ? 'Choose Another File' : 'Review & Revise',
+        continueLabel: 'This is my original work',
+        blocking: high
     });
 }
 
