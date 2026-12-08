@@ -12,6 +12,10 @@
      for project titles, descriptions, reflections, and readable documents.
    ===================================================== */
 
+// Build stamp: if this line is missing from the browser Console, the page is
+// still running an older copy of this file and the new checks cannot run.
+console.info('%c[safety.js] Loaded build 2026-12-08 - file originality v3', 'color:#0a7;font-weight:bold');
+
 const SAFETY_FUNCTION = 'moderate-upload';
 const PLAGIARISM_FUNCTION = 'check-plagiarism';
 // Short entries cannot be compared meaningfully, but a project file copied from

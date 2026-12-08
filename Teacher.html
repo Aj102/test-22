@@ -13,7 +13,7 @@
     <script src="transition.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="auth.js"></script>
-    <script src="safety.js"></script>
+    <script src="safety.js?v=3"></script>
     <link rel="stylesheet" href="theme.css">
     <link rel="stylesheet" href="responsive.css">
     <script src="theme.js"></script>
@@ -910,6 +910,19 @@
             btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo';
             await showAcademicWarning(verdict.academic.reason);
             return;
+        }
+
+        // A profile photo saved from the internet is someone else's work too.
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking originality...';
+        const originalityResult = await checkPlagiarism([teacherPhotoFile], teacherPhotoFile.name, {
+            title: 'Teacher profile photo'
+        });
+        if (plagiarismNeedsReview(originalityResult)) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo';
+            const ok = await showPlagiarismWarning(originalityResult);
+            if (!ok) return;
+            btn.disabled = true;
         }
 
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Uploading...';

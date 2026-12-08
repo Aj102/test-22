@@ -26,7 +26,7 @@
             }
         })();
     </script>
-    <script src="safety.js"></script>
+    <script src="safety.js?v=3"></script>
     <link rel="stylesheet" href="notifications.css">
     <link rel="stylesheet" href="theme.css">
     <script src="theme.js"></script>
@@ -1714,12 +1714,14 @@
             return;
         }
 
-        // Web-backed originality check for featured project photos (and any
-        // uploaded media): search the public web for similar data and warn.
-        if (mode !== 'avatar') {
+        // Every uploaded photo - featured work and the profile picture - is
+        // checked against the public web, because a photo taken from the
+        // internet must not be presented as the student's own.
+        {
             const originalityText = [safetyText, pendingUploadFile?.name || ''].join(' ').trim();
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking originality...';
             const originalityResult = await checkPlagiarism([pendingUploadFile], originalityText, {
-                title: safetyText || pendingUploadFile?.name || 'Featured project photo'
+                title: safetyText || pendingUploadFile?.name || (mode === 'avatar' ? 'Profile photo' : 'Featured project photo')
             });
             if (plagiarismNeedsReview(originalityResult)) {
                 btn.disabled = false;
