@@ -1039,3 +1039,149 @@ body {
 .tr-stars i.is-on {
     color: #f59e0b;
 }
+
+/* --- Styled alert messages (toasts) --- */
+#cfsiToastHost {
+    position: fixed;
+    top: 88px;
+    right: 20px;
+    z-index: 100000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(360px, calc(100vw - 32px));
+    pointer-events: none;
+}
+
+.cfsi-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 12px 13px 14px;
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, #e2e8f0);
+    border-left: 4px solid var(--brand, #0c5cbe);
+    border-radius: 14px;
+    box-shadow: 0 14px 34px rgba(11, 37, 69, 0.22);
+    font-family: 'Inter', sans-serif;
+    pointer-events: auto;
+    opacity: 0;
+    transform: translateY(-12px) scale(0.98);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.cfsi-toast.is-in {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+.cfsi-toast.is-out {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+}
+
+.cfsi-toast-icon {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    color: var(--brand, #0c5cbe);
+    background: rgba(12, 92, 190, 0.14);
+}
+
+.cfsi-toast-success {
+    border-left-color: #16a34a;
+}
+
+.cfsi-toast-success .cfsi-toast-icon {
+    color: #15803d;
+    background: rgba(22, 163, 74, 0.15);
+}
+
+.cfsi-toast-error {
+    border-left-color: #dc2626;
+}
+
+.cfsi-toast-error .cfsi-toast-icon {
+    color: #b91c1c;
+    background: rgba(220, 38, 38, 0.14);
+}
+
+.cfsi-toast-body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.cfsi-toast-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text, #0f172a);
+    line-height: 1.3;
+}
+
+.cfsi-toast-text {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-soft, #334155);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.cfsi-toast-close {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    margin-left: 2px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted, #64748b);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease;
+}
+
+/* Keep the close button flat: the global button hover rule in theme.css
+   otherwise paints it with the brand gradient. */
+#cfsiToastHost .cfsi-toast-close:hover,
+#cfsiToastHost .cfsi-toast-close:active {
+    background: rgba(100, 116, 139, 0.16) !important;
+    background-image: none !important;
+    color: var(--text, #0f172a) !important;
+    animation: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    filter: none !important;
+}
+
+.cfsi-toast-close:focus-visible {
+    outline: 2px solid var(--brand, #0c5cbe);
+    outline-offset: 2px;
+}
+
+[data-mode="dark"] .cfsi-toast {
+    background: var(--surface, #0b1220);
+    border-color: var(--border, #1f2b45);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+}
+
+[data-mode="dark"] .cfsi-toast-icon {
+    background: rgba(59, 130, 246, 0.22);
+}
+
+@media (max-width: 600px) {
+    #cfsiToastHost {
+        top: auto;
+        bottom: 16px;
+        left: 16px;
+        right: 16px;
+        width: auto;
+    }
+}

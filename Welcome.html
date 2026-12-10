@@ -1280,6 +1280,59 @@
     let featuredData = {};
     let featuredReviewCounts = {};
 
+    // Styled toast messages (replaces the plain browser alert box)
+    function ensureToastHost() {
+        let host = document.getElementById('cfsiToastHost');
+        if (!host) {
+            host = document.createElement('div');
+            host.id = 'cfsiToastHost';
+            host.setAttribute('aria-live', 'polite');
+            document.body.appendChild(host);
+        }
+        return host;
+    }
+
+    function showToast(message, type = 'info', title = '') {
+        const host = ensureToastHost();
+        const icons = {
+            success: 'fa-circle-check',
+            error: 'fa-circle-exclamation',
+            info: 'fa-circle-info'
+        };
+        const titles = {
+            success: 'Success',
+            error: 'Something went wrong',
+            info: 'Notice'
+        };
+        const kind = icons[type] ? type : 'info';
+
+        const toast = document.createElement('div');
+        toast.className = `cfsi-toast cfsi-toast-${kind}`;
+        toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+        toast.innerHTML = `
+            <span class="cfsi-toast-icon"><i class="fa-solid ${icons[kind]}"></i></span>
+            <span class="cfsi-toast-body">
+                <span class="cfsi-toast-title"></span>
+                <span class="cfsi-toast-text"></span>
+            </span>
+            <button type="button" class="cfsi-toast-close" aria-label="Close message"><i class="fa-solid fa-xmark"></i></button>`;
+        toast.querySelector('.cfsi-toast-title').textContent = title || titles[kind];
+        toast.querySelector('.cfsi-toast-text').textContent = String(message);
+
+        const remove = () => {
+            if (!toast.isConnected) return;
+            toast.classList.remove('is-in');
+            toast.classList.add('is-out');
+            setTimeout(() => toast.remove(), 220);
+        };
+
+        toast.querySelector('.cfsi-toast-close').addEventListener('click', remove);
+        host.appendChild(toast);
+        requestAnimationFrame(() => toast.classList.add('is-in'));
+        setTimeout(remove, kind === 'error' ? 6500 : 4000);
+        return toast;
+    }
+
     window.addEventListener('DOMContentLoaded', async () => {
         try {
             const session = await requireProfile();
@@ -1301,7 +1354,7 @@
             });
         } catch (error) {
             console.error('Could not initialize the dashboard:', error);
-            alert('Could not load your dashboard. Please refresh and try again.');
+            showToast('Could not load your dashboard. Please refresh and try again.', 'error', 'Dashboard did not load');
         }
     });
 
@@ -1352,7 +1405,7 @@
         try {
             await navigator.clipboard.writeText(input.value);
         } catch {
-            alert('Could not copy automatically. The link is selected, so please copy it manually.');
+            showToast('Could not copy automatically. The link is selected, so please copy it manually.', 'info', 'Copy it manually');
             return;
         }
         const btn = document.getElementById('copyPortfolioLinkBtn');
@@ -1444,7 +1497,7 @@
             await respondParentLink(linkId, approve);
             await loadParentAccess();
         } catch (err) {
-            alert('Could not update the request: ' + (err.message || 'unknown error'));
+            showToast('Could not update the request: ' + (err.message || 'unknown error'), 'error', 'Request not updated');
         }
     }
 
@@ -1454,7 +1507,7 @@
             await revokeParentLink(linkId);
             await loadParentAccess();
         } catch (err) {
-            alert('Could not remove the connection: ' + (err.message || 'unknown error'));
+            showToast('Could not remove the connection: ' + (err.message || 'unknown error'), 'error', 'Connection not removed');
         }
     }
 
@@ -1926,10 +1979,11 @@
 
             closeDeleteProjectModal();
             void logActivity('fa-solid fa-trash-can', `Deleted Project Photo ${index}`, `Removed project image from Slot ${index}`);
-            if (warnings.length) alert('Photo deleted, but cleanup was incomplete: ' + warnings.join(' '));
+            showToast('Photo deleted successfully.', 'success', 'Photo deleted');
+            if (warnings.length) showToast('Some cleanup was incomplete: ' + warnings.join(' '), 'info', 'Photo deleted');
         } catch (err) {
             btn.disabled = false;
-            alert('Could not delete the photo. Please try again.');
+            showToast('Could not delete the photo. Please try again.', 'error', 'Photo not deleted');
         }
     }
 
@@ -2072,12 +2126,12 @@
                     await removeFile(oldPath);
                 } catch (cleanupError) {
                     console.warn('Could not remove the old avatar file:', cleanupError);
-                    alert('Profile photo removed, but the old file could not be deleted from storage.');
+                    showToast('Your photo was removed, but the old file could not be deleted from storage.', 'info', 'Photo removed');
                 }
             }
         } catch (err) {
             btn.disabled = false;
-            alert('Could not remove your profile photo: ' + (err.message || err));
+            showToast('Could not remove your profile photo: ' + (err.message || err), 'error', 'Photo not removed');
         }
     }
 
@@ -2143,11 +2197,13 @@
             closeEditProfileModal();
             updateCompletionPercentage();
             void logActivity('fa-solid fa-pen-to-square', 'Updated Profile Name', `Renamed student profile to "${fullName()}"`);
-            alert(warnings.length
+            showToast(warnings.length
                 ? 'Profile updated, but some related data could not be synchronized: ' + warnings.join(' ')
-                : 'Profile updated successfully!');
+                : 'Your profile details are saved.',
+                warnings.length ? 'info' : 'success',
+                'Profile updated');
         } catch (err) {
-            alert('Could not update your profile: ' + (err.message || err));
+            showToast('Could not update your profile: ' + (err.message || err), 'error', 'Profile not updated');
         }
     }
 
@@ -2214,12 +2270,12 @@
         try {
             await saveProfileRow({ bio: newBio });
             profile.bio = newBio;
-            alert('Introduction updated successfully!');
+            showToast('Introduction updated successfully!', 'success', 'Introduction saved');
             closeBioModal();
             updateCompletionPercentage();
             void logActivity('fa-solid fa-quote-left', 'Updated Introduction / Bio', 'Revised student profile biography text');
         } catch (err) {
-            alert('Could not save your introduction: ' + (err.message || err));
+            showToast('Could not save your introduction: ' + (err.message || err), 'error', 'Introduction not saved');
         }
     }
 </script>
