@@ -870,6 +870,9 @@
                             </button>
                         </div>
                     </div>   
+
+                    <h2 id="profileCardName">Student</h2>
+                    <p id="profileCardMeta">Student Portfolio</p>
                     
                     <a id="vprof" href="#" onclick="openProfileModal(event)">View Profile</a>
 
@@ -1309,6 +1312,10 @@
 
     function renderProfile() {
         document.getElementById('welcomeGreeting').innerText = `Welcome to your Dashboard, ${fullName()}!`;
+        document.getElementById('profileCardName').innerText = fullName();
+        const detail = [profile.strand, profile.grade ? `Grade ${profile.grade}` : '', profile.section]
+            .filter(Boolean).join(' \u2022 ');
+        document.getElementById('profileCardMeta').innerText = detail || 'Student Portfolio';
         if (profile.avatar_url) document.getElementById('profileCardAvatar').src = profile.avatar_url;
         updateCompletionPercentage();
     }

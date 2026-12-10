@@ -205,9 +205,32 @@ body {
     display: block;
 }
 
+#profileCardName {
+    margin: 14px 0 2px 0;
+    padding: 0 16px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    color: var(--ink, #0B2545);
+}
+
+#profileCardMeta {
+    margin: 0 0 6px 0;
+    padding: 0 16px;
+    font-family: 'Inter', sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--text-muted, #64748b);
+}
+
 #vprof {
-    margin-top: 10px;
-    color: #0B2545;
+    margin-top: 4px;
+    color: var(--brand, #0c5cbe);
     font-weight: 600;
     text-decoration: none;
     font-family: 'Poppins', sans-serif;
@@ -215,7 +238,7 @@ body {
 }
 
 #vprof:hover {
-    color: #0c5cbe;
+    color: var(--brand-dark, #0B2545);
     text-decoration: underline;
 }
 
@@ -223,12 +246,12 @@ body {
     cursor: pointer;
     transition: 300ms;
     font-weight: 600;
-    color: #475569;
+    color: var(--text-soft, #475569);
     white-space: nowrap;
 }
 
 #editpfp:hover, #updateinfo:hover {
-    color: #0c5cbe;
+    color: var(--brand, #0c5cbe);
     text-decoration: underline;
 }
 
@@ -278,13 +301,20 @@ body {
 }
 
 #compstat-text {
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
-    margin-bottom: 6px;
-    color: #0B2545;
+    margin-bottom: 8px;
+    color: var(--text-soft, #475569);
     font-family: 'Inter', sans-serif;
     text-align: center;
     width: 100%;
+}
+
+#compstat-percent {
+    font-family: 'Poppins', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--brand, #0c5cbe);
 }
 
 #compstat-bar-bg {
@@ -309,17 +339,19 @@ body {
     flex-direction: column;
     align-items: center;
     width: 100%;
+    flex: 1;
 }
 
 #cards1 {
-    border-top: solid #f1f5f9 1px;
-    padding: 12px 6px;
-    margin-top: 10px;
+    border-top: solid var(--border, #f1f5f9) 1px;
+    padding: 14px 6px 4px 6px;
+    margin-top: auto;
     display: flex;
     justify-content: space-between;
+    gap: 10px;
     width: 90%;
     font-size: 12px;
-    color: #475569;
+    color: var(--text-soft, #475569);
 }
 
 /* Card 2: Featured Projects */
