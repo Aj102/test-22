@@ -271,6 +271,17 @@ body.page-parent #main {
     white-space: nowrap;
 }
 
+/* The shared button hover paints the row with the brand colour for every
+   theme, so keep the title, icon and label white and readable on it. */
+.project-open-link:hover .project-title,
+.project-open-link:focus-visible .project-title,
+.project-open-link:hover .project-title i,
+.project-open-link:focus-visible .project-title i,
+.project-open-link:hover .project-label,
+.project-open-link:focus-visible .project-label {
+    color: #ffffff;
+}
+
 .project-list li.project-empty {
     justify-content: center;
     font-size: 12px;
