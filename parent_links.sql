@@ -121,7 +121,9 @@ declare
     v_parent  uuid := auth.uid();
     v_student uuid;
     v_code    text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
-    v_row     public.parent_links;
+    v_row      public.parent_links;
+    v_children integer;
+    v_parents  integer;
 begin
     if v_parent is null then
         raise exception 'Please log in first.';
@@ -155,11 +157,33 @@ begin
     from public.parent_links
     where parent_id = v_parent and student_id = v_student;
 
-    if v_row.id is not null then
-        if v_row.status = 'approved' then
-            return v_row;
-        end if;
+    if v_row.id is not null and v_row.status = 'approved' then
+        return v_row;
+    end if;
 
+    -- One parent account can connect at most 5 children.
+    select count(distinct l.student_id) into v_children
+    from public.parent_links l
+    where l.parent_id = v_parent
+      and l.status in ('pending', 'approved')
+      and (v_row.id is null or l.id <> v_row.id);
+
+    if v_children >= 5 then
+        raise exception 'One parent account can connect up to 5 children. Remove one child first.';
+    end if;
+
+    -- One student can connect at most 2 parents.
+    select count(distinct l.parent_id) into v_parents
+    from public.parent_links l
+    where l.student_id = v_student
+      and l.status in ('pending', 'approved')
+      and (v_row.id is null or l.id <> v_row.id);
+
+    if v_parents >= 2 then
+        raise exception 'One student can connect up to 2 parents. Remove one parent first.';
+    end if;
+
+    if v_row.id is not null then
         update public.parent_links
            set status = 'pending',
                message = nullif(trim(coalesce(p_message, '')), ''),
@@ -187,7 +211,8 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-    v_row public.parent_links;
+    v_row    public.parent_links;
+    v_parent uuid;
 begin
     if auth.uid() is null then
         raise exception 'Please log in first.';
@@ -198,6 +223,36 @@ begin
         where id = auth.uid() and role = 'student'
     ) then
         raise exception 'Only student accounts can respond to a parent request.';
+    end if;
+
+    select parent_id into v_parent
+    from public.parent_links
+    where id = p_link_id and student_id = auth.uid();
+
+    if v_parent is null then
+        raise exception 'Link request not found.';
+    end if;
+
+    if p_approve then
+        if (
+            select count(*)
+            from public.parent_links
+            where student_id = auth.uid()
+              and status = 'approved'
+              and id <> p_link_id
+        ) >= 2 then
+            raise exception 'One student can connect up to 2 parents. Remove one parent first.';
+        end if;
+
+        if (
+            select count(*)
+            from public.parent_links
+            where parent_id = v_parent
+              and status = 'approved'
+              and id <> p_link_id
+        ) >= 5 then
+            raise exception 'One parent account can connect up to 5 children.';
+        end if;
     end if;
 
     update public.parent_links

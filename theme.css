@@ -3555,6 +3555,18 @@ button.btn-danger:not(:disabled):hover,
     transform: translateY(-1px);
 }
 
+/* The white hover gradient above needs a dark label. Without this, the
+   student name and "Portfolio" line turn white on a cream pill. */
+.navbar .nav > #portfolioBtn:hover .portfolio-name,
+.navbar .nav > #portfolioBtn:focus-visible .portfolio-name {
+    color: #0B2545 !important;
+}
+
+.navbar .nav > #portfolioBtn:hover .portfolio-sub,
+.navbar .nav > #portfolioBtn:focus-visible .portfolio-sub {
+    color: rgba(11, 37, 69, 0.72) !important;
+}
+
 #nav > a:active,
 .navbar .nav > #login:active,
 .navbar .nav > #su:active,
