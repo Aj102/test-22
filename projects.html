@@ -13,7 +13,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="auth.js"></script>
-    <script src="safety.js?v=6"></script>
+    <script src="safety.js?v=9"></script>
     <style>
         .btn-qr-card {
             padding: 6px 9px;
@@ -184,7 +184,7 @@
                             <span id="statStoragePercent" class="storage-badge">0%</span>
                         </div>
 
-                        <div class="progress-bar-container" role="progressbar" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0">
+                        <div class="progress-bar-container" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                             <div id="storageProgressBar" class="progress-bar-fill" style="width: 0%;"></div>
                         </div>
 
@@ -371,7 +371,7 @@
                         <input type="file" id="itemFile" multiple accept="image/*,video/*,.pdf,.doc,.docx,.txt,.zip,.html,.css,.js,.py" required>
                         <div class="file-upload-prompt">
                             <i class="fa-solid fa-folder-open"></i>
-                            <span id="selectedFileName">Click or drag file(s) here (Max 50 MB total)</span>
+                            <span id="selectedFileName">Click or drag file(s) here (Max 50 MB per file, 50 MB total)</span>
                         </div>
                     </div>
 
@@ -427,7 +427,7 @@
                     <input type="url" id="itemLiveUrl" placeholder="https://my-project.netlify.app or https://username.github.io/app">
                     <p class="field-hint">
                         <i class="fa-solid fa-circle-info"></i>
-                        <span>Embeds a live preview (iframe) with your uploaded file as the fallback attachment. Direct uploads share the 50 MB cap — for heavier apps, zip bundles, or databases, host the demo externally and paste the link here.</span>
+                        <span>Embeds a live preview (iframe) with your uploaded file as the fallback attachment. Direct uploads share the 50 MB total, with one file up to 50 MB — for heavier apps, zip bundles, or databases, host the demo externally and paste the link here.</span>
                     </p>
                 </div>
 
@@ -683,6 +683,7 @@
     <script>
         /* teams-integration v1 */
         const MAX_STORAGE_MB = 50;
+        const MAX_FILE_MB = 50; // Supabase Free plan limit for one file.
         const SKILL_SUGGESTIONS = ['Python', 'JavaScript', 'HTML/CSS', 'React', 'UI Design', 'Figma', 'Graphic Design', 'Video Editing', 'Photography', 'Data Analysis', 'Excel', 'Robotics', 'Arduino', '3D Modeling', 'Research Writing', 'Public Speaking', 'Canva'];
 
         let me = null;
@@ -2218,7 +2219,7 @@
             uploadErrorMsg.style.display = 'none';
 
             if (!files || files.length === 0) {
-                selectedFileName.textContent = "Click or drag file(s) here (Max 50 MB total)";
+                selectedFileName.textContent = "Click or drag file(s) here (Max 50 MB per file, 50 MB total)";
                 itemSizeInput.value = '';
                 resetUploadPreview();
                 return;
@@ -2244,6 +2245,12 @@
             }
             const formattedSize = Math.max(0.01, Number(totalSizeMB.toFixed(2)));
             itemSizeInput.value = formattedSize;
+
+            const biggestFile = files.find(f => f.size > MAX_FILE_MB * 1024 * 1024);
+            if (biggestFile) {
+                uploadErrorMsg.textContent = `"${biggestFile.name}" is ${(biggestFile.size / (1024 * 1024)).toFixed(1)} MB. One file can be up to ${MAX_FILE_MB} MB. Put big videos on YouTube or Drive and paste the link instead.`;
+                uploadErrorMsg.style.display = 'block';
+            }
 
             const firstType = files[0].type;
             if (firstType.startsWith('image/')) {
@@ -2395,9 +2402,15 @@
 
                     if (files && files.length > 0) {
                         const fileList = Array.from(files);
+                        const bigFile = fileList.find(f => f.size > MAX_FILE_MB * 1024 * 1024);
+                        if (bigFile) {
+                            uploadErrorMsg.textContent = `"${bigFile.name}" is ${(bigFile.size / (1024 * 1024)).toFixed(1)} MB. One file can be up to ${MAX_FILE_MB} MB. Link big videos instead.`;
+                            uploadErrorMsg.style.display = 'block';
+                            return;
+                        }
                         const totalBatchSize = fileList.reduce((sum, f) => sum + f.size / (1024 * 1024), 0);
                         if (getTotalUsedMB() + totalBatchSize > MAX_STORAGE_MB) {
-                            uploadErrorMsg.textContent = `Cannot import: exceeds 50 MB limit (${(MAX_STORAGE_MB - getTotalUsedMB()).toFixed(2)} MB free). Link the Teams artifact only, or upload a smaller copy.`;
+                            uploadErrorMsg.textContent = `Cannot import: exceeds ${MAX_STORAGE_MB} MB limit (${(MAX_STORAGE_MB - getTotalUsedMB()).toFixed(2)} MB free). Link the Teams artifact only, or upload a smaller copy.`;
                             uploadErrorMsg.style.display = 'block';
                             return;
                         }
@@ -2541,11 +2554,18 @@
                     const files = itemFileInput.files;
                     if (!files || files.length === 0) return;
 
+                    const tooBigFile = Array.from(files).find(f => f.size > MAX_FILE_MB * 1024 * 1024);
+                    if (tooBigFile) {
+                        uploadErrorMsg.textContent = `"${tooBigFile.name}" is ${(tooBigFile.size / (1024 * 1024)).toFixed(1)} MB. One file can be up to ${MAX_FILE_MB} MB. Link big videos instead.`;
+                        uploadErrorMsg.style.display = 'block';
+                        return;
+                    }
+
                     let totalBatchSize = parseFloat(itemSizeInput.value);
                     const currentUsed = getTotalUsedMB();
 
                     if (currentUsed + totalBatchSize > MAX_STORAGE_MB) {
-                        uploadErrorMsg.textContent = `Cannot upload: exceeds 50 MB limit (${(MAX_STORAGE_MB - currentUsed).toFixed(2)} MB free).`;
+                        uploadErrorMsg.textContent = `Cannot upload: exceeds ${MAX_STORAGE_MB} MB limit (${(MAX_STORAGE_MB - currentUsed).toFixed(2)} MB free).`;
                         uploadErrorMsg.style.display = 'block';
                         return;
                     }
@@ -2618,7 +2638,7 @@
                     updateTeamsDetection();
                 }
                 document.getElementById('shareCommunity').checked = true;
-                selectedFileName.textContent = "Click or drag file(s) here (Max 50 MB total)";
+                selectedFileName.textContent = "Click or drag file(s) here (Max 50 MB per file, 50 MB total)";
                 resetUploadPreview();
                 renderSkillSuggestions();
                 resetReflection();

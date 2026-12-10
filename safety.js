@@ -14,7 +14,7 @@
 
 // Build stamp: if this line is missing from the browser Console, the page is
 // still running an older copy of this file and the new checks cannot run.
-console.info('%c[safety.js] Loaded build 2026-12-08 - image originality v6 (unchecked picture is reported)', 'color:#0a7;font-weight:bold');
+console.info('%c[safety.js] Loaded build 2026-12-08 - image originality v9 (scrollable warnings)', 'color:#0a7;font-weight:bold');
 
 const SAFETY_FUNCTION = 'moderate-upload';
 const PLAGIARISM_FUNCTION = 'check-plagiarism';
@@ -1865,6 +1865,7 @@ function injectSafetyStyles() {
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.2s ease;
+            overscroll-behavior: contain;
         }
         .safety-overlay.open {
             opacity: 1;
@@ -1873,6 +1874,9 @@ function injectSafetyStyles() {
         .safety-card {
             width: 100%;
             max-width: 440px;
+            max-height: calc(100vh - 32px);
+            display: flex;
+            flex-direction: column;
             background: var(--surface, #ffffff);
             border: 1px solid var(--border, #e2e8f0);
             border-radius: 18px;
@@ -1920,6 +1924,11 @@ function injectSafetyStyles() {
             flex-direction: column;
             gap: 6px;
             text-align: left;
+            /* The list scrolls inside the card when the screen is too short. */
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
         }
         .safety-reasons li {
             display: flex;
@@ -2085,6 +2094,174 @@ function injectSafetyStyles() {
             line-height: 1.35;
             opacity: 0.9;
         }
+
+        /* ---------- originality / plagiarism dialog ---------- */
+        .safety-overlay.integrity .safety-card {
+            max-width: 480px;
+            padding: 0 0 22px;
+            text-align: left;
+            overflow: hidden;
+            border-radius: 20px;
+        }
+        .safety-overlay.integrity .safety-card::before {
+            content: "";
+            display: block;
+            height: 5px;
+            background: linear-gradient(90deg, #1d4ed8, #60a5fa, #1d4ed8);
+            background-size: 200% 100%;
+            animation: integrityStripe 6s linear infinite;
+        }
+        @keyframes integrityStripe {
+            to { background-position: 200% 0; }
+        }
+        .safety-overlay.integrity.risk-high .safety-card::before {
+            background-image: linear-gradient(90deg, #e11d48, #fb7185, #e11d48);
+        }
+        .safety-overlay.integrity .safety-icon {
+            width: 60px;
+            height: 60px;
+            margin: 20px auto 10px;
+            background: linear-gradient(140deg, #eff6ff, #dbeafe);
+            border-color: #bfdbfe;
+            box-shadow: 0 8px 20px rgba(29, 78, 216, 0.18);
+        }
+        .safety-overlay.integrity.risk-high .safety-icon {
+            background: linear-gradient(140deg, #fff1f2, #ffe4e6);
+            border-color: #fecdd3;
+            color: #e11d48;
+            box-shadow: 0 8px 20px rgba(225, 29, 72, 0.18);
+        }
+        .safety-overlay.integrity .safety-card h3,
+        .safety-overlay.integrity .safety-subtitle,
+        .safety-overlay.integrity .integrity-risk,
+        .safety-overlay.integrity .plagiarism-matches,
+        .safety-overlay.integrity .safety-note,
+        .safety-overlay.integrity .safety-actions {
+            margin-left: 24px;
+            margin-right: 24px;
+        }
+        .safety-overlay.integrity .safety-card h3 {
+            text-align: center;
+            font-size: 19px;
+            letter-spacing: -0.01em;
+        }
+        .safety-overlay.integrity .safety-subtitle {
+            text-align: center;
+            margin-bottom: 14px;
+        }
+        .safety-overlay.integrity .integrity-risk {
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: 11.5px;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        .safety-overlay.integrity .plagiarism-matches {
+            gap: 8px;
+            margin-bottom: 14px;
+            /* Long match lists scroll; the title and the buttons stay visible. */
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            padding-right: 4px;
+        }
+        .safety-overlay.integrity .plagiarism-matches::-webkit-scrollbar,
+        .safety-reasons::-webkit-scrollbar {
+            width: 6px;
+        }
+        .safety-overlay.integrity .plagiarism-matches::-webkit-scrollbar-thumb,
+        .safety-reasons::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.45);
+            border-radius: 999px;
+        }
+        .safety-overlay.integrity .plagiarism-matches li {
+            background: var(--surface, #ffffff);
+            border: 1px solid var(--border, #e2e8f0);
+            border-left: 3px solid #93c5fd;
+            border-radius: 12px;
+            padding: 11px 13px;
+            color: var(--ink, #0B2545);
+            font-size: 12.5px;
+            font-weight: 600;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .safety-overlay.integrity .plagiarism-matches li:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(11, 37, 69, 0.1);
+        }
+        .safety-overlay.integrity .plagiarism-matches a {
+            color: var(--brand, #0c5cbe);
+            font-size: 11.5px;
+            font-weight: 500;
+            text-decoration: none;
+        }
+        .safety-overlay.integrity .plagiarism-matches a:hover {
+            text-decoration: underline;
+        }
+        .safety-overlay.integrity .safety-actions {
+            margin-top: 4px;
+        }
+        .safety-overlay.integrity .safety-btn {
+            background: linear-gradient(135deg, #1d4ed8, #2563eb);
+            box-shadow: 0 6px 16px rgba(29, 78, 216, 0.25);
+            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+        }
+        .safety-overlay.integrity .safety-btn:hover {
+            background-image: linear-gradient(135deg, #1d4ed8, #2563eb) !important;
+            filter: brightness(1.07);
+            box-shadow: 0 8px 20px rgba(29, 78, 216, 0.32);
+        }
+        .safety-overlay.integrity .safety-btn:active {
+            transform: scale(0.97);
+        }
+        .safety-overlay.integrity .safety-btn.secondary {
+            background: var(--surface-3, #f1f5f9);
+            color: var(--text-soft, #334155);
+            box-shadow: none;
+        }
+        .safety-overlay.integrity .safety-btn.secondary:hover {
+            background-image: none !important;
+            background: var(--border, #e2e8f0);
+            color: var(--text-soft, #334155);
+        }
+        .safety-overlay.integrity.risk-high .safety-btn:not(.secondary) {
+            background: linear-gradient(135deg, #e11d48, #f43f5e);
+            box-shadow: 0 6px 16px rgba(225, 29, 72, 0.25);
+        }
+        .safety-overlay.integrity.risk-high .safety-btn:not(.secondary):hover {
+            background-image: linear-gradient(135deg, #e11d48, #f43f5e) !important;
+            box-shadow: 0 8px 20px rgba(225, 29, 72, 0.32);
+        }
+        /* A blocking dialog has no continue button, so its cancel button is the
+           red primary action ("Choose Another File"). */
+        .safety-overlay.integrity.blocking .safety-btn.secondary {
+            background: linear-gradient(135deg, #e11d48, #f43f5e);
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(225, 29, 72, 0.25);
+        }
+        .safety-overlay.integrity.blocking .safety-btn.secondary:hover {
+            background-image: linear-gradient(135deg, #e11d48, #f43f5e) !important;
+            box-shadow: 0 8px 20px rgba(225, 29, 72, 0.32);
+        }
+        .safety-overlay.integrity.risk-high .plagiarism-matches li {
+            border-left-color: #fb7185;
+        }
+        html[data-mode="dark"] .safety-overlay.integrity .plagiarism-matches li {
+            background: rgba(29, 78, 216, 0.12);
+            border-color: rgba(59, 130, 246, 0.3);
+            border-left-color: #60a5fa;
+            color: #e2e8f0;
+        }
+        html[data-mode="dark"] .safety-overlay.integrity.risk-high .plagiarism-matches li {
+            background: rgba(225, 29, 72, 0.12);
+            border-color: rgba(244, 63, 94, 0.3);
+            border-left-color: #fb7185;
+        }
+        html[data-mode="dark"] .safety-overlay.integrity .safety-btn.secondary {
+            background: rgba(51, 65, 85, 0.6);
+            color: #cbd5e1;
+        }
         html[data-mode="dark"] .safety-overlay.integrity .safety-icon {
             background: rgba(29, 78, 216, 0.18);
             border-color: rgba(59, 130, 246, 0.4);
@@ -2099,6 +2276,91 @@ function injectSafetyStyles() {
 
         @media (max-width: 480px) {
             .safety-actions { flex-direction: column-reverse; }
+        }
+
+        /* ---------- small screens / phones ---------- */
+        @media (max-width: 560px) {
+            .safety-overlay {
+                padding: 12px;
+                align-items: flex-start;
+                overflow-y: auto;
+            }
+            .safety-card {
+                max-width: 100%;
+                max-height: calc(100vh - 24px);
+                overflow-y: auto;
+                padding: 22px 18px;
+                border-radius: 16px;
+            }
+            .safety-icon {
+                width: 50px;
+                height: 50px;
+                margin-bottom: 10px;
+                font-size: 21px;
+            }
+            .safety-card h3 { font-size: 17px; }
+            .safety-card > p { font-size: 12.5px; }
+            .safety-reasons li { font-size: 12px; padding: 9px 11px; }
+
+            /* originality dialog */
+            .safety-overlay.integrity .safety-card {
+                padding: 0 0 18px;
+                border-radius: 16px;
+            }
+            .safety-overlay.integrity .safety-icon {
+                width: 52px;
+                height: 52px;
+                margin: 16px auto 8px;
+            }
+            .safety-overlay.integrity .safety-card h3,
+            .safety-overlay.integrity .safety-subtitle,
+            .safety-overlay.integrity .integrity-risk,
+            .safety-overlay.integrity .plagiarism-matches,
+            .safety-overlay.integrity .safety-note,
+            .safety-overlay.integrity .safety-actions {
+                margin-left: 16px;
+                margin-right: 16px;
+            }
+            .safety-overlay.integrity .safety-card h3 { font-size: 17px; }
+            .safety-overlay.integrity .integrity-risk {
+                font-size: 10.5px;
+                padding: 9px 11px;
+            }
+            .safety-overlay.integrity .plagiarism-matches li {
+                padding: 10px 11px;
+                font-size: 12px;
+            }
+            .safety-overlay.integrity .plagiarism-matches a { font-size: 11px; }
+            .safety-overlay.integrity .safety-actions {
+                flex-direction: column-reverse;
+                gap: 8px;
+            }
+            .safety-overlay.integrity .safety-btn {
+                width: 100%;
+                padding: 12px 16px;
+            }
+        }
+
+        /* Short screens (phone in landscape): keep the dialog scrollable. */
+        @media (max-height: 520px) {
+            .safety-overlay {
+                align-items: flex-start;
+                overflow-y: auto;
+            }
+            .safety-card {
+                max-height: calc(100vh - 20px);
+                overflow-y: auto;
+            }
+        }
+
+        /* Motion is off for users who ask for less animation. */
+        @media (prefers-reduced-motion: reduce) {
+            .safety-overlay,
+            .safety-card,
+            .safety-overlay.integrity .safety-card::before {
+                animation: none;
+                transition: none;
+            }
         }
     `;
     document.head.appendChild(style);
@@ -2331,6 +2593,8 @@ function appendIntegrityReason(list, reason) {
 function showIntegrityDialog(options = {}) {
     const overlay = getIntegrityModal();
     const risk = ['medium', 'high'].includes(options.riskClass) ? options.riskClass : '';
+    overlay.classList.toggle('risk-high', risk === 'high');
+    overlay.classList.toggle('blocking', !!options.blocking);
 
     overlay.querySelector('#integrityTitle').textContent = options.title || 'Academic Integrity Check';
     overlay.querySelector('.safety-subtitle').textContent = options.subtitle || '';

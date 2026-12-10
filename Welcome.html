@@ -26,7 +26,7 @@
             }
         })();
     </script>
-    <script src="safety.js?v=6"></script>
+    <script src="safety.js?v=9"></script>
     <link rel="stylesheet" href="notifications.css">
     <link rel="stylesheet" href="theme.css">
     <script src="theme.js"></script>
@@ -1134,7 +1134,7 @@
                         <input type="file" id="projectPhotoFile" accept="image/*" onchange="previewUploadFile(event)">
                         <div class="file-upload-prompt" id="projectPhotoPrompt">
                             <i class="fa-solid fa-folder-open"></i>
-                            <span id="projectPhotoPromptText">Click or drop a photo here (max 25 MB)</span>
+                            <span id="projectPhotoPromptText">Click or drop a photo here (max 50 MB)</span>
                         </div>
                         <img id="projectPhotoPreview" class="project-photo-preview" alt="Selected photo preview" hidden>
                     </div>
@@ -1605,7 +1605,7 @@
             return;
         }
 
-        if (file.size > 25 * 1024 * 1024) {
+        if (file.size > 50 * 1024 * 1024) {
             pendingUploadFile = null;
             if (preview.dataset.objectUrl) {
                 URL.revokeObjectURL(preview.dataset.objectUrl);
@@ -1614,7 +1614,7 @@
             preview.removeAttribute('src');
             preview.hidden = true;
             document.getElementById('projectPhotoPrompt').hidden = false;
-            showUploadMessage('Please choose an image under 25 MB.');
+            showUploadMessage('Please choose an image under 50 MB.');
             input.value = '';
             return;
         }

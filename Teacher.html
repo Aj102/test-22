@@ -13,7 +13,7 @@
     <script src="transition.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="auth.js"></script>
-    <script src="safety.js?v=6"></script>
+    <script src="safety.js?v=9"></script>
     <link rel="stylesheet" href="theme.css">
     <link rel="stylesheet" href="responsive.css">
     <script src="theme.js"></script>
@@ -535,7 +535,7 @@
                     <input type="file" id="teacherPhotoFile" accept="image/*" onchange="previewTeacherPhoto(event)">
                     <div class="file-upload-prompt" id="teacherPhotoPrompt">
                         <i class="fa-solid fa-folder-open"></i>
-                        <span>Click or drop a photo here (max 25 MB)</span>
+                        <span>Click or drop a photo here (max 50 MB)</span>
                     </div>
                     <img id="teacherPhotoPreview" class="teacher-photo-preview" alt="Selected photo preview" hidden>
                 </div>
@@ -832,13 +832,13 @@
             return;
         }
 
-        if (file.size > 25 * 1024 * 1024) {
+        if (file.size > 50 * 1024 * 1024) {
             teacherPhotoFile = null;
             releaseTeacherPhotoPreview();
             preview.removeAttribute('src');
             preview.hidden = true;
             document.getElementById('teacherPhotoPrompt').hidden = false;
-            showTeacherPhotoMessage('Please choose an image under 25 MB.');
+            showTeacherPhotoMessage('Please choose an image under 50 MB.');
             input.value = '';
             return;
         }

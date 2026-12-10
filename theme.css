@@ -3442,3 +3442,400 @@ button.btn-danger:not(:disabled):hover,
 .btn-danger:not(:disabled):hover {
     background-image: linear-gradient(120deg, #e11d48 0%, #f43f5e 40%, #e11d48 100%) !important;
 }
+
+/* Respect the user's "reduce motion" setting. */
+@media (prefers-reduced-motion: reduce) {
+    button:not(:disabled),
+    .btn:not(:disabled) {
+        transition: none;
+        animation: none;
+    }
+    button:not(:disabled):hover,
+    .btn:not(:disabled):hover,
+    button:not(:disabled):active,
+    .btn:not(:disabled):active {
+        animation: none;
+        transform: none;
+    }
+}
+
+/* Small screens: keep button gradients readable and easy to tap. */
+@media (max-width: 560px) {
+    button:not(:disabled):hover,
+    .btn:not(:disabled):hover {
+        background-size: 180% 180% !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+    }
+}
+
+/* ---------- Navigation link / button animation ---------- */
+
+@keyframes navGradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+#nav > a,
+.navbar .nav > #login,
+.navbar .nav > #su,
+.navbar .nav > #portfolioBtn,
+.navbar .nav > #logoutBtn,
+.header-links a {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+/* Moving underline, like the other animated controls. */
+#nav > a::after,
+.header-links a::after {
+    content: "";
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 4px;
+    height: 2px;
+    border-radius: 999px;
+    /* Underline in the theme colors picked in Settings. */
+    background: linear-gradient(90deg, var(--brand-light, #60a5fa), var(--accent, #dc9e24), var(--brand-light, #60a5fa));
+    background-size: 200% 100%;
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.25s ease;
+    pointer-events: none;
+}
+
+#nav > a:hover::after,
+#nav > a:focus-visible::after,
+.header-links a:hover::after,
+.header-links a:focus-visible::after {
+    transform: scaleX(1);
+    animation: navGradientShift 2.4s linear infinite;
+}
+
+/* Dark navigation bar: theme gradient, white label. */
+#nav > a:hover,
+#nav > a:focus-visible,
+.navbar .nav > #login:hover,
+.navbar .nav > #login:focus-visible {
+    /* Fallback for browsers without color-mix. */
+    background-image: linear-gradient(120deg, rgba(12, 92, 190, 0.9), rgba(96, 165, 250, 0.75), rgba(12, 92, 190, 0.9)) !important;
+    /* Brand colors of the current theme. */
+    background-image: linear-gradient(120deg,
+        color-mix(in srgb, var(--brand, #0c5cbe) 92%, transparent),
+        color-mix(in srgb, var(--brand-light, #60a5fa) 78%, transparent),
+        color-mix(in srgb, var(--brand, #0c5cbe) 92%, transparent)) !important;
+    background-size: 220% 220% !important;
+    animation: navGradientShift 2.4s ease infinite;
+    color: #ffffff !important;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--brand-dark, #0b2545) 42%, transparent);
+    transform: translateY(-1px);
+}
+
+/* White navigation buttons: keep the dark label, animate a theme accent gradient. */
+.navbar .nav > #su:hover,
+.navbar .nav > #su:focus-visible,
+.navbar .nav > #portfolioBtn:hover,
+.navbar .nav > #portfolioBtn:focus-visible,
+.navbar .nav > #logoutBtn:hover,
+.navbar .nav > #logoutBtn:focus-visible {
+    /* Fallback for browsers without color-mix. */
+    background-image: linear-gradient(120deg, #ffffff, #FFF6E0, #ffffff) !important;
+    /* Accent color of the current theme. */
+    background-image: linear-gradient(120deg,
+        #ffffff,
+        color-mix(in srgb, #ffffff 84%, var(--accent, #dc9e24) 16%),
+        #ffffff) !important;
+    background-size: 220% 220% !important;
+    animation: navGradientShift 2.4s ease infinite;
+    border-color: #DC9E24 !important;
+    border-color: var(--accent, #dc9e24) !important;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, #dc9e24) 38%, transparent);
+    transform: translateY(-1px);
+}
+
+#nav > a:active,
+.navbar .nav > #login:active,
+.navbar .nav > #su:active,
+.navbar .nav > #portfolioBtn:active,
+.navbar .nav > #logoutBtn:active,
+.header-links a:active {
+    transform: translateY(1px) scale(0.97);
+    animation: navGradientShift 0.5s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #nav > a,
+    .navbar .nav > #login,
+    .navbar .nav > #su,
+    .navbar .nav > #portfolioBtn,
+    .navbar .nav > #logoutBtn,
+    .header-links a,
+    #nav > a::after,
+    .header-links a::after {
+        animation: none !important;
+        transition: none;
+    }
+}
+
+@media (max-width: 560px) {
+    #nav > a:hover,
+    .navbar .nav > #login:hover {
+        transform: none;
+        box-shadow: none;
+    }
+    #nav > a::after,
+    .header-links a::after {
+        left: 8px;
+        right: 8px;
+    }
+}
+
+/* ---------- Page loading animation ---------- */
+#pageLoader {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background-color: var(--brand-dark, #0B2545);
+    opacity: 1;
+    transition: opacity 0.45s ease;
+}
+/* The school building photo, with a slow zoom. */
+#pageLoader::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("Starting bg.jpg") center 35% / cover no-repeat;
+    transform: scale(1.02);
+    animation: pageLoaderZoom 9s ease-out both;
+    filter: saturate(1.05) brightness(0.92);
+}
+/* Dark blue wash, so the logo and the text stay easy to read. */
+#pageLoader::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    /* Fallback for browsers without color-mix. */
+    background: linear-gradient(180deg, rgba(11, 37, 69, 0.78) 0%, rgba(11, 37, 69, 0.52) 42%, rgba(11, 37, 69, 0.9) 100%);
+    /* Wash in the colors of the theme picked in Settings. */
+    background: linear-gradient(180deg,
+        color-mix(in srgb, var(--brand-dark, #0B2545) 80%, transparent) 0%,
+        color-mix(in srgb, var(--brand, #0c5cbe) 50%, transparent) 42%,
+        color-mix(in srgb, var(--brand-dark, #0B2545) 92%, transparent) 100%);
+}
+@keyframes pageLoaderZoom {
+    from { transform: scale(1.02); }
+    to { transform: scale(1.1); }
+}
+#pageLoader.hide {
+    opacity: 0;
+    pointer-events: none;
+}
+.page-loader-box {
+    position: relative;
+    z-index: 1;
+}
+.page-loader-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+.page-loader-mark {
+    position: relative;
+    width: 92px;
+    height: 92px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.page-loader-logo {
+    position: relative;
+    z-index: 1;
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
+    border-radius: 50%;
+    background: #ffffff;
+    padding: 4px;
+    box-sizing: border-box;
+    box-shadow: 0 6px 18px rgba(11, 37, 69, 0.18);
+}
+.page-loader-ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: conic-gradient(from 90deg,
+        color-mix(in srgb, var(--brand-light, #93c5fd) 0%, transparent) 0deg,
+        var(--brand-light, #93c5fd) 140deg,
+        var(--accent, #fbbf24) 300deg,
+        color-mix(in srgb, var(--accent, #fbbf24) 0%, transparent) 360deg);
+    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--brand-light, #93c5fd) 55%, transparent));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+    animation: pageLoaderSpin 0.9s linear infinite;
+}
+@keyframes pageLoaderSpin {
+    to { transform: rotate(360deg); }
+}
+.page-loader-text {
+    font-family: 'Poppins', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+    animation: pageLoaderPulse 1.4s ease-in-out infinite;
+}
+@keyframes pageLoaderPulse {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+}
+html[data-mode="dark"] #pageLoader {
+    background-color: #020617;
+}
+/* In dark mode the wash gets darker, but keeps a hint of the theme color. */
+html[data-mode="dark"] #pageLoader::after {
+    background: linear-gradient(180deg,
+        color-mix(in srgb, var(--brand-dark, #020617) 90%, transparent) 0%,
+        color-mix(in srgb, var(--brand, #0c5cbe) 46%, transparent) 42%,
+        color-mix(in srgb, var(--brand-dark, #020617) 96%, transparent) 100%);
+    background-color: rgba(2, 6, 23, 0.45);
+}
+html[data-mode="dark"] .page-loader-logo {
+    background: #1e293b;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+@media (prefers-reduced-motion: reduce) {
+    #pageLoader,
+    #pageLoader::before,
+    .page-loader-ring,
+    .page-loader-text {
+        animation: none;
+        transition: none;
+    }
+}
+@media (max-width: 560px) {
+    .page-loader-mark {
+        width: 80px;
+        height: 80px;
+    }
+    .page-loader-logo {
+        width: 52px;
+        height: 52px;
+    }
+}
+
+/* ---------- Welcome animation for the landing page ---------- */
+#welcomeIntro {
+    position: fixed;
+    inset: 0;
+    z-index: 9100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    box-sizing: border-box;
+    background: radial-gradient(circle at 50% 28%, #1d4ed8 0%, #0B2545 68%);
+    color: #ffffff;
+    text-align: center;
+    opacity: 1;
+    transition: opacity 0.6s ease;
+}
+#welcomeIntro.hide {
+    opacity: 0;
+    pointer-events: none;
+}
+.welcome-intro-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.welcome-intro-logo {
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+    border-radius: 50%;
+    background: #ffffff;
+    padding: 8px;
+    box-sizing: border-box;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+    animation: welcomePop 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.welcome-intro-kicker {
+    margin: 14px 0 0;
+    font-family: 'Poppins', sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.72);
+    animation: welcomeRise 0.7s ease 0.15s both;
+}
+.welcome-intro-title {
+    margin: 6px 0 2px;
+    font-family: 'Poppins', sans-serif;
+    font-size: clamp(32px, 7vw, 54px);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+    background: linear-gradient(100deg, #ffffff 0%, #ffe9b8 45%, #ffffff 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: welcomeRise 0.7s ease 0.28s both, welcomeShine 2.6s ease 0.9s infinite;
+}
+.welcome-intro-sub {
+    margin: 0;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.82);
+    animation: welcomeRise 0.7s ease 0.42s both;
+}
+@keyframes welcomePop {
+    from { opacity: 0; transform: scale(0.55); }
+    to { opacity: 1; transform: scale(1); }
+}
+@keyframes welcomeRise {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes welcomeShine {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+}
+@media (max-width: 560px) {
+    .welcome-intro-logo {
+        width: 76px;
+        height: 76px;
+    }
+    .welcome-intro-kicker {
+        font-size: 10px;
+        letter-spacing: 0.16em;
+    }
+    .welcome-intro-sub {
+        font-size: 12px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #welcomeIntro,
+    .welcome-intro-inner,
+    .welcome-intro-logo,
+    .welcome-intro-kicker,
+    .welcome-intro-title,
+    .welcome-intro-sub {
+        animation: none;
+        transition: none;
+    }
+}

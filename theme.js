@@ -1203,3 +1203,106 @@
         initThemeUI();
     }
 })();
+/* ---------- page loading animation ---------- */
+(function pageLoader() {
+    if (window.__cfsiPageLoaderStarted) return;
+    window.__cfsiPageLoaderStarted = true;
+
+    var startedAt = Date.now();
+    var loader = document.getElementById("pageLoader");
+    if (!loader) {
+        loader = document.createElement("div");
+        loader.id = "pageLoader";
+        loader.setAttribute("role", "status");
+        loader.setAttribute("aria-label", "Loading the page");
+        loader.innerHTML =
+            '<div class="page-loader-box">' +
+            '<div class="page-loader-mark">' +
+            '<img class="page-loader-logo" src="cfsi logo.png" alt="Children of Fatima School logo">' +
+            '<span class="page-loader-ring" aria-hidden="true"></span>' +
+            '</div>' +
+            '<span class="page-loader-text">Loading</span>' +
+            "</div>";
+        (document.body || document.documentElement).appendChild(loader);
+
+        // If the logo file is missing, show only the ring.
+        var logo = loader.querySelector(".page-loader-logo");
+        if (logo) {
+            logo.addEventListener("error", function () {
+                logo.style.display = "none";
+            });
+        }
+    }
+
+    var hidden = false;
+    function hideLoader() {
+        if (hidden) return;
+        hidden = true;
+        // Keep the animation visible for a moment, so it does not flash.
+        var rest = Math.max(0, 450 - (Date.now() - startedAt));
+        setTimeout(function () {
+            loader.classList.add("hide");
+            setTimeout(function () {
+                if (loader.parentNode) loader.parentNode.removeChild(loader);
+            }, 500);
+        }, rest);
+    }
+
+    if (document.readyState === "complete") hideLoader();
+    else window.addEventListener("load", hideLoader, { once: true });
+
+    // Never hold the page longer than 8 seconds.
+    setTimeout(hideLoader, 8000);
+})();
+
+/* ---------- welcome animation for the landing page ---------- */
+(function () {
+    function showWelcomeIntro() {
+        var body = document.body;
+        if (!body || !body.classList.contains("page-index")) return;
+
+        // Play once per browser session, not on every page visit.
+        try {
+            if (sessionStorage.getItem("cfsiWelcomeSeen") === "1") return;
+        } catch (e) { /* storage blocked */ }
+
+        // No animation for users who ask for less motion.
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+        var intro = document.createElement("div");
+        intro.id = "welcomeIntro";
+        intro.setAttribute("aria-hidden", "true");
+        intro.innerHTML =
+            '<div class="welcome-intro-inner">' +
+            '<img class="welcome-intro-logo" src="cfsi logo.png" alt="">' +
+            '<p class="welcome-intro-kicker">Children of Fatima School, Inc.</p>' +
+            '<h1 class="welcome-intro-title">Welcome</h1>' +
+            '<p class="welcome-intro-sub">Student Portal &amp; Academic Hub</p>' +
+            "</div>";
+        body.appendChild(intro);
+
+        try { sessionStorage.setItem("cfsiWelcomeSeen", "1"); } catch (e) { /* ignore */ }
+
+        var timer = setTimeout(close, 2300);
+        function close() {
+            clearTimeout(timer);
+            if (!intro.parentNode) return;
+            intro.classList.add("hide");
+            setTimeout(function () {
+                if (intro.parentNode) intro.parentNode.removeChild(intro);
+            }, 600);
+        }
+
+        // A click or the Escape key closes it early.
+        intro.addEventListener("click", close);
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") close();
+        }, { once: true });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", showWelcomeIntro);
+    } else {
+        showWelcomeIntro();
+    }
+})();
