@@ -6,22 +6,11 @@
    - Anticipation: a page is prefetched as soon as you hover or keyboard-focus
      its link, and the main tabs (Welcome, My Projects, Community, About,
      Log in) are prefetched once the current page is idle.
-   - Chrome/Edge 126+: the cross-document View Transitions API cross-fades
-     180 ms between pages, so switching tabs feels like one continuous page.
-     Other browsers simply navigate instantly. */
+   - The old automatic cross-page fade is removed. It used the browser
+     View Transitions API, which sometimes skipped the fade and wrote the
+     console notice "Transition was aborted because of invalid state."
+     Pages now load just as fast, without that notice. */
 (function () {
-    var FADE = 180; // ms, cross-fade between pages
-
-    var reduced = window.matchMedia &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    var css = document.createElement('style');
-    css.textContent =
-        '@view-transition{navigation:auto}' +
-        '::view-transition-old(root),::view-transition-new(root)' +
-        '{animation-duration:' + (reduced ? '0ms' : FADE + 'ms') + '}';
-    document.head.appendChild(css);
-
     var MAIN_PAGES = [
         'Welcome.html', 'projects.html', 'Community.html',
         'about.html', 'login.html', 'index.html'
