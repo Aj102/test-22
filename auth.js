@@ -325,7 +325,24 @@ async function revokeStudentInvite(inviteId) {
     return data;
 }
 
+async function assertNameIsFree(profile) {
+    try {
+        const { data, error } = await sb.rpc('is_profile_name_taken', {
+            p_fname: profile.fname || null,
+            p_mname: profile.mname || null,
+            p_lname: profile.lname || null
+        });
+        if (error) return;
+        if (data === true) {
+            throw new Error('That name is already used by another account. Add your middle name or check your spelling.');
+        }
+    } catch (error) {
+        if (/already used/i.test(error.message || '')) throw error;
+    }
+}
+
 async function registerAccount(profile, password) {
+    await assertNameIsFree(profile);
     const status = await getStudentRegistrationStatus();
     const inviteCode = normalizeStudentInviteCode(profile.studentInviteCode);
 
@@ -435,6 +452,7 @@ async function getMyRole() {
 }
 
 async function registerParent(profile, password) {
+    await assertNameIsFree(profile);
     const email = String(profile.email || '').trim().toLowerCase();
     const { data, error } = await sb.auth.signUp({
         email,
@@ -518,6 +536,7 @@ async function checkTeacherInvite(code) {
 }
 
 async function registerTeacher(profile, password) {
+    await assertNameIsFree(profile);
     const email = String(profile.email || '').trim().toLowerCase();
     const inviteCode = normalizeTeacherInviteCode(profile.inviteCode);
 
