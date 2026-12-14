@@ -781,7 +781,15 @@
 
     function avatarFor(authorId) {
         const learner = directoryById[String(authorId)] || {};
-        return safeUrl(learner.avatar_url) || 'no profile.jpg';
+        return safeUrl(learner.avatar_url) || '';
+    }
+
+    /* A broken photo link goes back to the graduate icon. */
+    function avatarFallback(img) {
+        const icon = document.createElement('i');
+        icon.className = 'fa-solid fa-user-graduate';
+        icon.style.color = '#0c5cbe';
+        img.replaceWith(icon);
     }
 
     function learnerMetaText(authorId) {
@@ -1201,6 +1209,7 @@
             const liveUrl = liveFile ? getLivePreviewUrl(liveFile) : '';
             const teamsFile = student.files.find(f => !!f.teamsUrl);
             const hasFeatured = student.files.some(f => f.isFeatured);
+            const avatarUrl = avatarFor(student.authorId);
 
             let starsHtml = '';
             for (let s = 1; s <= 5; s++) {
@@ -1213,7 +1222,9 @@
             card.innerHTML = `
                 <div class="file-card-header">
                     <span class="author-pill" style="color: #0B2545; font-weight: 700;" title="${esc(student.author)}">
-                        <img class="author-avatar" src="${esc(avatarFor(student.authorId))}" alt="${esc(student.author)}" loading="lazy" onerror="this.onerror=null;this.src='no profile.jpg'">
+                        ${avatarUrl
+                            ? `<img class="author-avatar" src="${esc(avatarUrl)}" alt="" loading="lazy" onerror="avatarFallback(this)">`
+                            : `<i class="fa-solid fa-user-graduate" style="color: #0c5cbe;"></i>`}
                         <span class="author-name">${esc(student.author)}</span>
                     </span>
                     <span class="header-meta">
