@@ -345,6 +345,16 @@ body {
     flex-shrink: 0;
 }
 
+.author-avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #ffffff;
+    border: 1px solid rgba(11, 37, 69, 0.15);
+}
+
 .author-name {
     min-width: 0;
     overflow: hidden;

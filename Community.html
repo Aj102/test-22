@@ -367,11 +367,13 @@
     <header id="header">
         <div id="title">
             <div id="title1">
-                <img src="cfsi logo.png" id="logo">
-                <div id="title-text-group">
-                    <h1>CHILDREN OF FATIMA SCHOOL, INC.</h1>
-                    <p>Student Portal & Academic Hub</p>
-                </div>
+                <a class="brand-link" href="Welcome.html" aria-label="Go to the student dashboard">
+                    <img src="cfsi logo.png" id="logo">
+                    <div id="title-text-group">
+                        <h1>CHILDREN OF FATIMA SCHOOL, INC.</h1>
+                        <p>Student Portal & Academic Hub</p>
+                    </div>
+                </a>
             </div>
 
             <div id="hp">
@@ -694,7 +696,7 @@
             sb.from('exhibitions').select('*').eq('is_published', true).order('created_at', { ascending: false }),
             sb.from('exhibition_items').select('exhibition_id, project_id, position'),
             sb.from('featured').select('user_id, slot, image_url, caption'),
-            sb.from('public_profiles').select('id, fname, lname')
+            sb.from('public_profiles').select('id, fname, lname, avatar_url')
         ]);
 
         if (p.error) {
@@ -729,6 +731,7 @@
             directoryById[id] = {
                 ...row,
                 ...existing,
+                avatar_url: existing.avatar_url || row.avatar_url || '',
                 grade: existing.grade || row.grade || '',
                 strand: existing.strand || row.strand || '',
                 section: existing.section || row.section || ''
@@ -774,6 +777,11 @@
         const g = String(value || '').trim();
         if (!g) return '';
         return /^grade/i.test(g) ? g : `Grade ${g}`;
+    }
+
+    function avatarFor(authorId) {
+        const learner = directoryById[String(authorId)] || {};
+        return safeUrl(learner.avatar_url) || 'no profile.jpg';
     }
 
     function learnerMetaText(authorId) {
@@ -1205,7 +1213,7 @@
             card.innerHTML = `
                 <div class="file-card-header">
                     <span class="author-pill" style="color: #0B2545; font-weight: 700;" title="${esc(student.author)}">
-                        <i class="fa-solid fa-user-graduate" style="color: #0c5cbe;"></i>
+                        <img class="author-avatar" src="${esc(avatarFor(student.authorId))}" alt="${esc(student.author)}" loading="lazy" onerror="this.onerror=null;this.src='no profile.jpg'">
                         <span class="author-name">${esc(student.author)}</span>
                     </span>
                     <span class="header-meta">

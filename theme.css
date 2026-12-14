@@ -309,6 +309,32 @@ html[data-mode="dark"] {
     color: #ffffff !important;
 }
 
+/* The logo and the school name link to the user's dashboard. */
+#title .brand-link,
+.logt .brand-link {
+    display: flex;
+    align-items: center;
+    gap: inherit;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 10px;
+}
+
+#title .brand-link:hover,
+#title .brand-link:focus,
+.logt .brand-link:hover,
+.logt .brand-link:focus {
+    text-decoration: none;
+    opacity: 0.88;
+}
+
+#title .brand-link:focus-visible,
+.logt .brand-link:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+}
+
 #hp {
     display: flex;
     align-items: center;
