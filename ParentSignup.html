@@ -331,6 +331,18 @@
             return;
         }
 
+        let properName;
+        try {
+            properName = assertProperProfileName({ fname, mname, lname });
+        } catch (nameError) {
+            await showSafetyWarning([nameError.message], {
+                mode: "text",
+                title: "Invalid Parent Name",
+                subtitle: "Please enter your real name on the sign-up form:"
+            });
+            return;
+        }
+
         const isoBdate = validateBirthDate();
         if (!isoBdate) {
             birthDateInput.reportValidity();
@@ -366,7 +378,7 @@
         button.disabled = true;
 
         try {
-            await registerParent({ fname, mname, lname, bdate: isoBdate, gender, email }, password);
+            await registerParent({ fname: properName.fname, mname: properName.mname, lname: properName.lname, bdate: isoBdate, gender, email }, password);
 
             try {
                 await requestParentLink(code);

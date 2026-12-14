@@ -332,6 +332,17 @@
                 studentInviteCode: ""
             };
 
+            try {
+                assertProperProfileName(profile);
+            } catch (nameError) {
+                await showSafetyWarning([nameError.message], {
+                    mode: "text",
+                    title: "Invalid Student Name",
+                    subtitle: "Please enter your real name on the sign-up form:"
+                });
+                return;
+            }
+
             const nameChecks = [
                 await checkTextSafety(profile.fname, { context: "name" }),
                 await checkTextSafety(profile.lname, { context: "name" })

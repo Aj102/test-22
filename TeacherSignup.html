@@ -358,6 +358,18 @@
             return;
         }
 
+        let properName;
+        try {
+            properName = assertProperProfileName({ fname, mname, lname });
+        } catch (nameError) {
+            await showSafetyWarning([nameError.message], {
+                mode: "text",
+                title: "Invalid Teacher Name",
+                subtitle: "Please enter your real name on the sign-up form:"
+            });
+            return;
+        }
+
         if (!EMAIL_SHAPE.test(email)) {
             message.textContent = "Enter a valid email address, e.g. juan.dela.cruz@gmail.com.";
             emailInput.focus();
@@ -400,7 +412,7 @@
         button.disabled = true;
 
         try {
-            await registerTeacher({ fname, mname, lname, bdate: isoBdate, gender, email, inviteCode }, password);
+            await registerTeacher({ fname: properName.fname, mname: properName.mname, lname: properName.lname, bdate: isoBdate, gender, email, inviteCode }, password);
             window.location.href = "Teacher.html";
         } catch (error) {
             message.textContent = error.message || "Could not create your teacher account.";

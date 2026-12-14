@@ -325,6 +325,88 @@ async function revokeStudentInvite(inviteId) {
     return data;
 }
 
+/* ---------- name quality check ---------- */
+const NAME_TITLE_WORDS = new Set([
+    'mr', 'mrs', 'ms', 'miss', 'mister', 'madam', 'maam', 'mam',
+    'sir', 'dr', 'doctor', 'engr', 'engineer', 'prof', 'professor',
+    'hon', 'rev', 'ate', 'kuya', 'teacher'
+]);
+const NAME_SUFFIX_WORDS = new Set(['jr', 'sr', 'ii', 'iii', 'iv']);
+const NAME_FILLER_WORDS = new Set([
+    'lol', 'lmao', 'haha', 'hehe', 'test', 'testing', 'sample', 'admin',
+    'user', 'guest', 'unknown', 'none', 'na', 'lng', 'lang', 'po', 'please'
+]);
+
+/* Keeps a name part short, clear and real: letters only, no titles and no extra words. */
+function assertProperNamePart(value, label, options = {}) {
+    const optional = options.optional === true;
+    const maxWords = options.maxWords || 3;
+    const text = String(value || '').replace(/\s+/g, ' ').trim();
+
+    if (!text) {
+        if (optional) return '';
+        throw new Error(`Enter your ${label}.`);
+    }
+    if (text.length > 40) {
+        throw new Error(`Your ${label} is too long. Use 40 letters or fewer.`);
+    }
+    if (/[^A-Za-z\u00C0-\u024F\u1E00-\u1EFF .'-]/.test(text)) {
+        throw new Error(`Use letters only in your ${label}. Remove numbers, emoji and symbols.`);
+    }
+
+    const words = text.replace(/\./g, ' ').split(/[\s-]+/).filter(Boolean);
+    if (!words.length) {
+        if (optional) return '';
+        throw new Error(`Enter your ${label}.`);
+    }
+    if (words.length > maxWords) {
+        throw new Error(`Enter only your ${label}. Remove the extra words.`);
+    }
+
+    const lowerWords = words.map(w => w.toLowerCase());
+    if (lowerWords.some(w => NAME_TITLE_WORDS.has(w))) {
+        throw new Error(`Do not add a title like Mr., Mrs., Sir or Ate in your ${label}.`);
+    }
+    if (lowerWords.some(w => NAME_FILLER_WORDS.has(w))) {
+        throw new Error(`Enter your real ${label}. Do not add extra words or placeholder text.`);
+    }
+    if (!options.allowSuffix && lowerWords.some(w => NAME_SUFFIX_WORDS.has(w))) {
+        throw new Error(`Enter only your ${label}. Put Jr. or Sr. in your last name.`);
+    }
+    if (/([A-Za-z])\1{3,}/.test(text)) {
+        throw new Error(`Enter your real ${label}. This does not look like a name.`);
+    }
+    if (new Set(lowerWords).size !== lowerWords.length) {
+        throw new Error(`Remove the repeated word in your ${label}.`);
+    }
+
+    const isMiddle = label === 'middle name';
+    for (const word of lowerWords) {
+        if (isMiddle && word.length === 1) continue;
+        if (NAME_SUFFIX_WORDS.has(word) && options.allowSuffix) continue;
+        if (word.length < 2) {
+            throw new Error(`Enter only your ${label}. Remove the extra words.`);
+        }
+        if (word.length >= 5 && !/[aeiouy\u00E0-\u00FF]/i.test(word)) {
+            throw new Error(`Enter your real ${label}. "${word}" does not look like a name.`);
+        }
+    }
+
+    if (typeof looksLikeGibberish === 'function' && looksLikeGibberish(text)) {
+        throw new Error(`Enter your real ${label}. This does not look like a name.`);
+    }
+
+    return text;
+}
+
+/* Checks and cleans the three name parts before an account is created. */
+function assertProperProfileName(profile) {
+    profile.fname = assertProperNamePart(profile.fname, 'first name', { maxWords: 3 });
+    profile.mname = assertProperNamePart(profile.mname, 'middle name', { optional: true, maxWords: 2 });
+    profile.lname = assertProperNamePart(profile.lname, 'last name', { maxWords: 3, allowSuffix: true });
+    return profile;
+}
+
 async function assertNameIsFree(profile) {
     try {
         const { data, error } = await sb.rpc('is_profile_name_taken', {
@@ -342,6 +424,7 @@ async function assertNameIsFree(profile) {
 }
 
 async function registerAccount(profile, password) {
+    assertProperProfileName(profile);
     await assertNameIsFree(profile);
     const status = await getStudentRegistrationStatus();
     const inviteCode = normalizeStudentInviteCode(profile.studentInviteCode);
@@ -452,6 +535,7 @@ async function getMyRole() {
 }
 
 async function registerParent(profile, password) {
+    assertProperProfileName(profile);
     await assertNameIsFree(profile);
     const email = String(profile.email || '').trim().toLowerCase();
     const { data, error } = await sb.auth.signUp({
@@ -536,6 +620,7 @@ async function checkTeacherInvite(code) {
 }
 
 async function registerTeacher(profile, password) {
+    assertProperProfileName(profile);
     await assertNameIsFree(profile);
     const email = String(profile.email || '').trim().toLowerCase();
     const inviteCode = normalizeTeacherInviteCode(profile.inviteCode);
@@ -592,6 +677,7 @@ async function revokeTeacherInvite(inviteId) {
 }
 
 async function createTeacherAccount(profile) {
+    assertProperProfileName(profile);
     const { data, error } = await sb.functions.invoke('create-teacher-account', {
         body: {
             fname: profile.fname,
