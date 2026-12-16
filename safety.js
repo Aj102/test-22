@@ -14,7 +14,7 @@
 
 // Build stamp: if this line is missing from the browser Console, the page is
 // still running an older copy of this file and the new checks cannot run.
-console.info('%c[safety.js] Loaded build 2026-12-16 - upload safety v12 (description check fix)', 'color:#0a7;font-weight:bold');
+console.info('%c[safety.js] Loaded build 2026-12-16 - upload safety v13 (block unchecked pictures)', 'color:#0a7;font-weight:bold');
 
 const SAFETY_FUNCTION = 'moderate-upload';
 const PLAGIARISM_FUNCTION = 'check-plagiarism';
@@ -2891,8 +2891,8 @@ function plagiarismPictureUnchecked(result) {
 }
 
 /**
- * Shown when a picture was chosen but never compared with the internet. It is a
- * warning, not a block: a checker outage must not stop an honest upload.
+ * Shown when a picture was chosen but could not be compared with the internet.
+ * It blocks the upload so an unchecked copied photo cannot slip through.
  */
 function showUncheckedPictureWarning(result) {
     const why = result?.skipped
@@ -2902,13 +2902,14 @@ function showUncheckedPictureWarning(result) {
             : 'The picture could not be prepared for the web check. Use a JPG, PNG or WebP under 25 MB.';
     return showIntegrityDialog({
         title: 'Picture Was Not Checked',
-        subtitle: 'Your upload can continue, but this picture was NOT compared with the internet, so a copied photo would not be caught.',
+        subtitle: 'This picture was NOT compared with the internet, so nothing was uploaded. A copied photo must not slip through.',
         riskText: 'Picture check did not run: NOT CHECKED',
         riskClass: 'medium',
         reasons: [why],
-        note: 'Continue only if the picture is yours. If you found it online, choose your own file or cite the source.',
+        note: 'Nothing has been uploaded. Try again in a moment. If this keeps happening, tell your teacher that the picture checker needs attention.',
         cancelLabel: 'Choose Another File',
-        continueLabel: 'Continue without the check'
+        continueLabel: 'Continue without the check',
+        blocking: true
     });
 }
 
