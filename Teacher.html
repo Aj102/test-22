@@ -13,7 +13,7 @@
     <script src="transition.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="auth.js"></script>
-    <script src="safety.js?v=9"></script>
+    <script src="safety.js?v=11"></script>
     <link rel="stylesheet" href="theme.css">
     <link rel="stylesheet" href="responsive.css">
     <script src="theme.js"></script>
@@ -907,6 +907,14 @@
             return;
         }
 
+        if (verdict.unavailable) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo';
+            showTeacherPhotoMessage((verdict.reasons && verdict.reasons[0])
+                || 'The safety check could not finish for this photo. Nothing was uploaded. Please try again in a moment.');
+            return;
+        }
+
         if (verdict.obvious && verdict.academic && verdict.academic.relevant === false) {
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo';
@@ -1066,7 +1074,7 @@
     async function loadData() {
         const [projRes, featRes, profRes, revRes, namesRes, directoryRes] = await Promise.all([
             sb.from('projects').select('*').or('is_public.eq.true,visibility.eq.teacher').order('created_at', { ascending: false }),
-            sb.from('featured').select('user_id, slot, image_url, caption').order('user_id').order('slot'),
+            sb.from('featured').select('user_id, slot, image_url, caption, safety_override').order('user_id').order('slot'),
             sb.from('public_profiles').select('*'),
             sb.from('teacher_reviews').select('*').eq('teacher_id', me.id).order('created_at', { ascending: false }),
             sb.rpc('student_name_directory'),
@@ -1084,7 +1092,11 @@
             return;
         }
 
-        if (featRes.error) console.warn('Could not load featured works:', featRes.error);
+        let featuredRows = featRes;
+        if (featuredRows.error && /safety_override/i.test(featuredRows.error.message || '')) {
+            featuredRows = await sb.from('featured').select('user_id, slot, image_url, caption').order('user_id').order('slot');
+        }
+        if (featuredRows.error) console.warn('Could not load featured works:', featuredRows.error);
         if (profRes.error) console.warn('Could not load public teacher profiles:', profRes.error);
         if (revRes.error) console.warn('Could not load teacher reviews:', revRes.error);
         if (namesRes.error) console.warn('Could not load the student name directory:', namesRes.error);
@@ -1137,7 +1149,10 @@
             };
         });
 
-        featuredTargets = (featRes.data || []).map(row => {
+        projectTargets = projectTargets.filter(target =>
+            typeof isWorkPubliclyAllowed !== 'function' || isWorkPubliclyAllowed(target));
+
+        featuredTargets = (featuredRows.data || []).map(row => {
             const learner = profilesById[String(row.user_id)] || {};
             return {
                 key: `f${row.user_id}-${row.slot}`,
@@ -1153,9 +1168,11 @@
                 subject: `Slot ${row.slot}`,
                 term: '',
                 date: '',
-                imageUrl: safeUrl(row.image_url)
+                imageUrl: safeUrl(row.image_url),
+                safetyOverride: row.safety_override === true
             };
-        });
+        }).filter(target =>
+            typeof isWorkPubliclyAllowed !== 'function' || isWorkPubliclyAllowed(target));
 
         myReviews = (revRes.data || []).map(mapTeacherReview);
 

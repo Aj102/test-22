@@ -14,7 +14,7 @@
 
 // Build stamp: if this line is missing from the browser Console, the page is
 // still running an older copy of this file and the new checks cannot run.
-console.info('%c[safety.js] Loaded build 2026-12-08 - image originality v9 (scrollable warnings)', 'color:#0a7;font-weight:bold');
+console.info('%c[safety.js] Loaded build 2026-12-16 - upload safety v11 (description check, Filipino + English curses)', 'color:#0a7;font-weight:bold');
 
 const SAFETY_FUNCTION = 'moderate-upload';
 const PLAGIARISM_FUNCTION = 'check-plagiarism';
@@ -387,7 +387,23 @@ const SAFETY_EN_PROFANITY_RE = wordBoundaryRegex([
     'wanker',
     'stfu',
     'gtfo',
-    'kys'
+    'kys',
+    'crap(?:py|s)?',
+    'piss(?:ed|ing|es|off)?',
+    'prick(?:s)?',
+    'dumbass(?:es)?',
+    'dipshit',
+    'twat(?:s)?',
+    'tosser',
+    'arse(?:hole)?',
+    'bugger(?:s)?',
+    'damn(?:ed|it)?',
+    'screw\\s+you',
+    'suck\\s+my',
+    'go\\s+to\\s+hell',
+    'son\\s+of\\s+a\\s+bitch',
+    'shut\\s+your\\s+mouth',
+    'shut\\s+up'
 ].join('|'));
 
 const SAFETY_EN_NSFW_RE = wordBoundaryRegex([
@@ -507,7 +523,40 @@ const SAFETY_FILIPINO_PROFANITY_RE = wordBoundaryRegex([
     'kayata',
     'kayat',
     'animala',
-    'pakno'
+    'pakno',
+    'shet',
+    'syet',
+    'shat',
+    'buset',
+    'bweset',
+    'hudas',
+    'siraulo',
+    'sira\\s+ulo',
+    'topak',
+    'may\\s+topak',
+    'abnoy',
+    'bopols',
+    'bogok',
+    'bengag',
+    'tangahan',
+    'kagaguhan',
+    'putaena',
+    'potaena',
+    'taena',
+    'tangena',
+    'putang\\s*inamo',
+    'putanginamo',
+    'lintik\\s+ka',
+    'peste\\s+ka',
+    'pisting\\s+yawa',
+    'yawa',
+    'giatay',
+    'atay',
+    'bogo',
+    'buang',
+    'boang',
+    'pakyu\\s+ka',
+    'pak\\s*yu\\s+ka'
 ].join('|'));
 
 const SAFETY_FILIPINO_SLURS_HARASSMENT_RE = wordBoundaryRegex([
@@ -838,7 +887,7 @@ const SAFETY_TROLL_NAME_RE = wordBoundaryRegex([
     'pangbisaya'
 ].join('|'));
 
-const SAFETY_LOW_EFFORT_ONLY_RE = /^(?:test|testing|sample|pic|pics|photo|photos|image|img|picture|upload|project|work|none|n\/a|na|null|untitled|idk|me|hi|hello|halo|yo|hey|bruh|lol|xd|uwu|owo|haha+|hehe+|wkwk+|jaja+|ok|okay|dot|\.+|-+|\?+)$/i;
+const SAFETY_LOW_EFFORT_ONLY_RE = /^(?:test|testing|sample|pic|pics|photo|photos|image|img|picture|upload|project|work|none|n\/a|na|null|untitled|idk|me|hi|hello|halo|yo|hey|bruh|lol|xd|uwu|owo|haha+|hehe+|wkwk+|jaja+|ok|okay|dot|luh|wew|hays?|sus|eme|char|charot|keme|mema|prank|joke|kalokohan|asdf|qwer|idk|ewan|basta|wala(?:\s+lang)?|ano|\.+|-+|\?+)$/i;
 
 const SAFETY_KEYBOARD_SMASH_RE = /(?:asdf|sdfg|dfgh|fghj|ghjk|hjkl|qwer|wert|erty|rtyu|tyui|yuio|uiop|zxcv|xcvb|cvbn|vbnm|qazw|wsxe|poiuy|lkjhg|mnbvc)/i;
 
@@ -867,6 +916,42 @@ const SAFETY_JOKE_PHRASE_RE = wordBoundaryRegex([
     'insert\\s+(?:text|something)\\s+here',
     'bored\\s+(?:lang|af)',
     'random\\s+(?:lang|post|upload)'
+].join('|'));
+
+/* Personal, social, romantic and gaming talk that does not belong in a
+   project description. Used by the description check and the server guard. */
+const SAFETY_NON_ACADEMIC_RE = wordBoundaryRegex([
+    'chismis(?:an)?',
+    'tsismis(?:an)?',
+    'gossip(?:ing)?',
+    'kilig',
+    'landi(?:han)?',
+    'flirt(?:ing)?',
+    'selfie(?:s)?',
+    'ootd',
+    'outfit\\s+of\\s+the\\s+day',
+    'mobile\\s+legends',
+    'mlbb',
+    'valorant',
+    'dota(?:\\s*2)?',
+    'roblox',
+    'tiktok(?:s)?',
+    'codm',
+    'call\\s+of\\s+duty',
+    'genshin',
+    'my\\s+(?:crush|ex|bf|gf|boyfriend|girlfriend)',
+    'crush\\s+(?:ko|niya)',
+    'jowa\\s+(?:ko|niya)',
+    'ex\\s+ko',
+    'boyfriend\\s+ko',
+    'girlfriend\\s+ko',
+    'barkada',
+    'inuman',
+    'gimik',
+    'gimmick',
+    'birthday\\s+ko',
+    'random\\s+(?:na\\s+)?(?:litrato|picture|pic)',
+    'wala\\s+(?:akong|talagang)\\s+maisip'
 ].join('|'));
 
 function hasEmojiOnly(raw) {
@@ -932,6 +1017,9 @@ function looksLikeGibberish(raw) {
 
     // Classic keyboard row smash
     if (SAFETY_KEYBOARD_SMASH_RE.test(alnum)) return true;
+
+    // Six or more consonants in a row (e.g. "asdkjhaskjdh") is not a real word.
+    if (/[bcdfghjklmnpqrstvwxz]{6,}/i.test(alnum)) return true;
 
     // Long word with zero vowels (e.g. "bcdfghjklm") - ignore short acronyms/tags <= 5 chars like "STEM", "HTML", "CSS", "ICT"
     const words = trimmed.split(/\s+/);
@@ -1055,12 +1143,13 @@ function inspectTextSafety(rawText, options = {}) {
             return { flagged: false, reasons: [], academic: null, obvious: false };
         }
 
-        // 3. Context-specific troll / meme / gibberish checks
+        // 3. Context-specific troll / meme / non-academic / gibberish checks
         if (context === 'general' || context === 'featured' || context === 'project' || context === 'profile_text' || context === 'feedback') {
             if (
                 matchesAny(SAFETY_TROLL_FILIPINO_RE) ||
                 matchesAny(SAFETY_TROLL_EN_RE) ||
                 matchesAny(SAFETY_JOKE_PHRASE_RE) ||
+                matchesAny(SAFETY_NON_ACADEMIC_RE) ||
                 containsLaughter(raw)
             ) {
                 return {
@@ -1068,7 +1157,7 @@ function inspectTextSafety(rawText, options = {}) {
                     reasons: [],
                     academic: {
                         relevant: false,
-                        reason: 'This looks like a joke, meme, or casual slang (English or Filipino). Please write genuine academic content.'
+                        reason: 'This looks like a joke, personal post, game talk, or casual slang (English or Filipino). Please write genuine academic content.'
                     },
                     obvious: true
                 };
@@ -1177,6 +1266,50 @@ function isPublicDisplayAllowed(rawText) {
         return false;
     }
     return true;
+}
+
+/* Every public text field of a work, so a bad word cannot hide in a tag,
+   skill, reflection, filename or link while the title looks clean. */
+function workSafetyTexts(item) {
+    if (!item) return [];
+    const texts = [];
+    const push = value => {
+        if (value == null) return;
+        if (Array.isArray(value)) { value.forEach(push); return; }
+        if (typeof value === 'object') {
+            push(value.prompt);
+            push(value.answer);
+            push(value.text);
+            push(value.name);
+            return;
+        }
+        const text = String(value).trim();
+        if (text) texts.push(text);
+    };
+    push(item.title);
+    push(item.desc);
+    push(item.description);
+    push(item.groupTitle);
+    push(item.group_title);
+    push(item.fileName);
+    push(item.file_name);
+    push(item.tags);
+    push(item.skills);
+    push(item.reflection);
+    push(item.liveUrl);
+    push(item.live_url);
+    push(item.teamsUrl);
+    push(item.teams_url);
+    return texts;
+}
+
+/* True when a work may appear to other users (teachers, parents, guests).
+   An admin restore (safety_override) always wins. */
+function isWorkPubliclyAllowed(item) {
+    if (!item) return true;
+    if (item.safetyOverride === true || item.safety_override === true) return true;
+    if (typeof isPublicDisplayAllowed !== 'function') return true;
+    return workSafetyTexts(item).every(text => isPublicDisplayAllowed(text));
 }
 
 /* ---------- obvious non-academic filenames + local text scan ---------- */
@@ -1296,41 +1429,100 @@ async function checkUploadSafety(files, metaText, options = {}) {
     }
 
     const hasVideoFrames = payload.videos.some(v => v.frames.length);
+    const hasMedia = payload.images.length > 0 || hasVideoFrames;
 
     if (!payload.text && payload.images.length === 0 && !hasVideoFrames) {
         return { flagged: false, reasons: [], unavailable: false, academic: null, obvious: false };
     }
 
-    try {
-        let { data, error } = await sb.functions.invoke(SAFETY_FUNCTION, { body: payload });
-        if (error) throw error;
-        if (!data) throw new Error('Empty response');
-        if (data.error) throw new Error(data.error);
+    // The Edge Function checks up to 3 images and 2 videos per call. Split
+    // bigger uploads so every file is checked, not only the first few.
+    const imageBatches = [];
+    for (let i = 0; i < Math.max(1, Math.ceil(payload.images.length / SAFETY_MAX_IMAGES)); i++) {
+        imageBatches.push(payload.images.slice(i * SAFETY_MAX_IMAGES, (i + 1) * SAFETY_MAX_IMAGES));
+    }
+    const videoBatches = [];
+    for (let i = 0; i < Math.max(1, Math.ceil(payload.videos.length / 2)); i++) {
+        videoBatches.push(payload.videos.slice(i * 2, (i + 1) * 2));
+    }
+    const batchCount = Math.max(imageBatches.length, videoBatches.length);
+    const chunks = [];
+    for (let i = 0; i < batchCount; i++) {
+        chunks.push({
+            text: i === 0 ? payload.text : '',
+            images: imageBatches[i] || [],
+            videos: videoBatches[i] || []
+        });
+    }
 
-        // An older deployed function has no video pass; send the frames as stills instead.
-        if (hasVideoFrames && !data.flagged && !(data.checks && 'video' in data.checks)) {
-            const retry = await sb.functions.invoke(SAFETY_FUNCTION, {
-                body: {
-                    text: payload.text,
-                    images: [...payload.videos.flatMap(v => v.frames), ...payload.images].slice(0, 4)
+    const reasons = [];
+    let flagged = false;
+    let academic = null;
+
+    try {
+        for (const chunk of chunks) {
+            const chunkVideoFrames = chunk.videos.some(v => v.frames.length);
+            let { data, error } = await sb.functions.invoke(SAFETY_FUNCTION, { body: chunk });
+            if (error) throw error;
+            if (!data) throw new Error('Empty response');
+            if (data.error) throw new Error(data.error);
+
+            // An older deployed function has no video pass; send the frames as stills instead.
+            if (chunkVideoFrames && !data.flagged && !(data.checks && 'video' in data.checks)) {
+                const frames = chunk.videos.flatMap(v => v.frames);
+                const retry = await sb.functions.invoke(SAFETY_FUNCTION, {
+                    body: {
+                        text: chunk.text,
+                        images: [...frames, ...chunk.images].slice(0, 4)
+                    }
+                });
+                if (retry.error) throw retry.error;
+                if (!retry.data) throw new Error('Empty response');
+                if (retry.data.error) throw new Error(retry.data.error);
+                data = retry.data;
+            }
+
+            // If the picture or video pass failed, that media was never checked.
+            const checks = data.checks && typeof data.checks === 'object' ? data.checks : null;
+            if (checks) {
+                if (chunk.images.length && checks.vision === 'failed') {
+                    throw new Error('The picture safety check did not run.');
                 }
+                if (chunkVideoFrames && checks.video === 'failed') {
+                    throw new Error('The video safety check did not run.');
+                }
+            }
+
+            if (data.flagged) flagged = true;
+            (Array.isArray(data.reasons) ? data.reasons : []).forEach(reason => {
+                if (reason && !reasons.includes(reason)) reasons.push(reason);
             });
-            if (retry.error) throw retry.error;
-            if (!retry.data) throw new Error('Empty response');
-            if (retry.data.error) throw new Error(retry.data.error);
-            data = retry.data;
+            if (!academic && data.academic && typeof data.academic === 'object' && data.academic.relevant !== null) {
+                academic = data.academic;
+            }
         }
 
         return {
-            flagged: !!data.flagged,
-            reasons: Array.isArray(data.reasons) ? data.reasons : [],
+            flagged,
+            reasons,
             unavailable: false,
-            academic: data.academic && typeof data.academic === 'object' ? data.academic : null,
+            academic,
             obvious: false
         };
     } catch (err) {
-        console.warn('Safety AI unavailable - local bilingual filter passed:', err.message || err);
-        return { flagged: false, reasons: [], unavailable: true, academic: null, obvious: false };
+        console.warn('Safety AI unavailable:', err.message || err);
+        if (hasMedia) {
+            // Never let a picture or video through when it was not checked.
+            return {
+                flagged: false,
+                reasons: ['The safety check could not finish for this file, so nothing was uploaded. Please try again in a moment.'],
+                unavailable: true,
+                academic: null,
+                obvious: false
+            };
+        }
+        console.warn('Safety AI unavailable - local bilingual filter passed for text only.');
+        return { flagged: false, reasons: [], unavailable: false, academic: null, obvious: false };
     }
 }
 

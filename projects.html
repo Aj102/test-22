@@ -13,7 +13,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="auth.js"></script>
-    <script src="safety.js?v=9"></script>
+    <script src="safety.js?v=11"></script>
     <style>
         .btn-qr-card {
             padding: 6px 9px;
@@ -2340,6 +2340,28 @@
             return proceed;
         }
 
+        async function confirmDescriptionSafety(title, desc) {
+            if (!String(desc || '').trim()) return true;
+            const verdict = await checkTextSafety(desc, { context: 'project', title, desc });
+            if (verdict.flagged) {
+                await showSafetyWarning(verdict.reasons);
+                return false;
+            }
+            if (verdict.academic && verdict.academic.relevant === false) {
+                await showAcademicWarning(verdict.academic.reason);
+                return false;
+            }
+            return true;
+        }
+
+        function safetyCheckUnavailable(verdict) {
+            if (!verdict || !verdict.unavailable) return false;
+            uploadErrorMsg.textContent = (verdict.reasons && verdict.reasons[0])
+                || 'The safety check could not finish for this file. Nothing was uploaded. Please try again in a moment.';
+            uploadErrorMsg.style.display = 'block';
+            return true;
+        }
+
         async function confirmOriginality(files, text, title) {
             submitArchiveBtn.textContent = 'Checking originality...';
             const result = await checkPlagiarism(files, text, { title });
@@ -2391,6 +2413,8 @@
                 tags = dedupeTags([...tags, '#MicrosoftTeams', 'teams:' + teamsUrl]);
             }
 
+            if (!(await confirmDescriptionSafety(title, desc))) return;
+
             submitArchiveBtn.disabled = true;
             submitArchiveBtn.textContent = 'Archiving...';
 
@@ -2423,6 +2447,7 @@
                             await showSafetyWarning(verdict.reasons);
                             return;
                         }
+                        if (safetyCheckUnavailable(verdict)) return;
                         if (verdict.academic && verdict.academic.relevant === false) {
                             submitArchiveBtn.textContent = 'Choose another file';
                             await showAcademicWarning(verdict.academic.reason);
@@ -2473,6 +2498,7 @@
                             await showSafetyWarning(verdict.reasons);
                             return;
                         }
+                        if (safetyCheckUnavailable(verdict)) return;
                         if (verdict.academic && verdict.academic.relevant === false) {
                             submitArchiveBtn.textContent = 'Choose another file';
                             await showAcademicWarning(verdict.academic.reason);
@@ -2542,6 +2568,7 @@
                         await showSafetyWarning(verdict.reasons);
                         return;
                     }
+                    if (safetyCheckUnavailable(verdict)) return;
                     if (verdict.academic && verdict.academic.relevant === false) {
                         submitArchiveBtn.textContent = 'Choose another file';
                         await showAcademicWarning(verdict.academic.reason);
@@ -2577,18 +2604,19 @@
                     submitArchiveBtn.textContent = 'Checking safety...';
                     const verdict = await checkUploadSafety(
                         Array.from(files),
-                        [title, desc, tags.join(' '), skills.join(' '), reflection.map(e => e.answer).join(' ')].join('\n')
+                        [title, desc, tags.join(' '), skills.join(' '), reflection.map(e => e.answer).join(' '), liveUrl].join('\n')
                     );
                     if (verdict.flagged) {
                         await showSafetyWarning(verdict.reasons);
                         return;
                     }
+                    if (safetyCheckUnavailable(verdict)) return;
                     if (verdict.academic && verdict.academic.relevant === false) {
                         submitArchiveBtn.textContent = 'Choose another file';
                         await showAcademicWarning(verdict.academic.reason);
                         return;
                     }
-                    const originalityText = [title, desc, tags.join(' '), skills.join(' '), reflection.map(e => e.answer).join(' ')].join('\n');
+                    const originalityText = [title, desc, tags.join(' '), skills.join(' '), reflection.map(e => e.answer).join(' '), liveUrl].join('\n');
                     if (!(await confirmOriginality(Array.from(files), originalityText, title))) return;
 
                     submitArchiveBtn.textContent = 'Archiving...';

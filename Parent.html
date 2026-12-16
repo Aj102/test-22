@@ -15,6 +15,7 @@
     <script src="transition.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="auth.js"></script>
+    <script src="safety.js?v=11"></script>
     <link rel="stylesheet" href="theme.css">
     <script src="theme.js"></script>
     <link rel="stylesheet" href="responsive.css">
@@ -441,8 +442,9 @@
         (data || [])
             .filter(row => row.is_public || row.visibility === 'parents')
             .forEach(row => {
-                if (!projectsByChild[row.user_id]) projectsByChild[row.user_id] = [];
                 const project = mapProject(row);
+                if (typeof isWorkPubliclyAllowed === 'function' && !isWorkPubliclyAllowed(project)) return;
+                if (!projectsByChild[row.user_id]) projectsByChild[row.user_id] = [];
                 projectsByChild[row.user_id].push(project);
                 parentProjects.set(String(project.id), project);
             });

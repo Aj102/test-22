@@ -13,7 +13,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="auth.js"></script>
-    <script src="safety.js"></script>
+    <script src="safety.js?v=11"></script>
     <script>
         (function () {
             const role = getCachedRole();
@@ -671,6 +671,7 @@
     /* Hides works whose public text fails the bilingual safety filter, so
        troll/bullying uploads saved before the filter existed stop showing. */
     function isDisplayableWork(item) {
+        if (typeof isWorkPubliclyAllowed === 'function') return isWorkPubliclyAllowed(item);
         if (item.safetyOverride === true) return true;
         if (typeof isPublicDisplayAllowed !== 'function') return true;
         return isPublicDisplayAllowed(item.title || '')
@@ -695,7 +696,7 @@
             sb.rpc('community_directory'),
             sb.from('exhibitions').select('*').eq('is_published', true).order('created_at', { ascending: false }),
             sb.from('exhibition_items').select('exhibition_id, project_id, position'),
-            sb.from('featured').select('user_id, slot, image_url, caption'),
+            sb.from('featured').select('user_id, slot, image_url, caption, safety_override'),
             sb.from('public_profiles').select('id, fname, lname, avatar_url')
         ]);
 
@@ -713,7 +714,11 @@
         if (d.error) console.warn('Could not load the community directory:', d.error);
         if (ex.error) console.warn('Could not load exhibitions:', ex.error);
         if (exi.error) console.warn('Could not load exhibition items:', exi.error);
-        if (f.error) console.warn('Could not load featured works:', f.error);
+        let featuredRes = f;
+        if (featuredRes.error && /safety_override/i.test(featuredRes.error.message || '')) {
+            featuredRes = await sb.from('featured').select('user_id, slot, image_url, caption');
+        }
+        if (featuredRes.error) console.warn('Could not load featured works:', featuredRes.error);
         if (prof.error) console.warn('Could not load public profiles:', prof.error);
 
         directoryById = {};
@@ -745,7 +750,7 @@
 
         projects = [
             ...p.data.map(mapProject),
-            ...((f && !f.error && f.data) || []).map(row =>
+            ...((featuredRes && !featuredRes.error && featuredRes.data) || []).map(row =>
                 mapFeaturedWork(row, nameById[String(row.user_id)])
             )
         ];

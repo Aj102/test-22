@@ -19,7 +19,7 @@
     <script src="transition.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="auth.js"></script>
-    <script src="safety.js"></script>
+    <script src="safety.js?v=11"></script>
     <link rel="stylesheet" href="theme.css">
     <script src="theme.js"></script>
     <link rel="stylesheet" href="notifications.css">
@@ -1226,6 +1226,7 @@
        including works saved before the safety filter existed. */
     function isDisplayableWork(work) {
         if (!work) return true;
+        if (typeof isWorkPubliclyAllowed === 'function') return isWorkPubliclyAllowed(work);
         if (work.safetyOverride === true) return true;
         if (typeof isPublicDisplayAllowed !== 'function') return true;
         return isPublicDisplayAllowed(work.title || '')
@@ -1238,13 +1239,18 @@
         me = await getUser();
 
         const [fRes, pRes, rRes, projRes] = await Promise.all([
-            sb.from('featured').select('user_id, slot, image_url, caption').order('slot'),
+            sb.from('featured').select('user_id, slot, image_url, caption, safety_override').order('slot'),
             sb.from('public_profiles').select('id, fname, lname, avatar_url'),
             sb.from('featured_ratings').select('rater_id, owner_id, slot, score'),
             sb.from('projects').select('*').eq('is_public', true)
         ]);
 
-        if (fRes.error) {
+        let featuredRes = fRes;
+        if (featuredRes.error && /safety_override/i.test(featuredRes.error.message || '')) {
+            featuredRes = await sb.from('featured').select('user_id, slot, image_url, caption').order('slot');
+        }
+
+        if (featuredRes.error) {
             grid.innerHTML = '<div class="no-featured-msg">Could not load featured works right now.</div>';
             return;
         }
@@ -1259,7 +1265,7 @@
         const publicProjects = (projRes.data || []).map(mapProject).filter(isDisplayableWork);
 
         const byUser = {};
-        fRes.data
+        featuredRes.data
             .filter(row => isDisplayableWork({ title: row.caption || '', safetyOverride: row.safety_override === true }))
             .forEach(row => {
             const p = profiles[row.user_id] || {};

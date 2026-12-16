@@ -26,7 +26,7 @@
             }
         })();
     </script>
-    <script src="safety.js?v=9"></script>
+    <script src="safety.js?v=11"></script>
     <link rel="stylesheet" href="notifications.css">
     <link rel="stylesheet" href="theme.css">
     <script src="theme.js"></script>
@@ -1767,6 +1767,14 @@
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo';
             await showSafetyWarning(verdict.reasons);
+            return;
+        }
+
+        if (verdict.unavailable) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo';
+            showUploadMessage((verdict.reasons && verdict.reasons[0])
+                || 'The safety check could not finish for this photo. Nothing was uploaded. Please try again in a moment.');
             return;
         }
 

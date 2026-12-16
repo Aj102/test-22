@@ -14,7 +14,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="auth.js"></script>
-    <script src="safety.js"></script>
+    <script src="safety.js?v=11"></script>
     <link rel="stylesheet" href="theme.css">
     <script src="theme.js"></script>
 
@@ -527,9 +527,11 @@
             }
 
             const item = mapProject(row);
-            const allowed = item.safetyOverride === true
-                || typeof isPublicDisplayAllowed !== 'function'
-                || (isPublicDisplayAllowed(item.title || '') && isPublicDisplayAllowed(item.desc || ''));
+            const allowed = typeof isWorkPubliclyAllowed === 'function'
+                ? isWorkPubliclyAllowed(item)
+                : (item.safetyOverride === true
+                    || typeof isPublicDisplayAllowed !== 'function'
+                    || (isPublicDisplayAllowed(item.title || '') && isPublicDisplayAllowed(item.desc || '')));
             if (!allowed) {
                 showState('fa-shield-halved', 'This work is not available',
                     'This shared work contains wording that is not allowed on the academic portal.');
