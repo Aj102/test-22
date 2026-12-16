@@ -14,7 +14,7 @@
 
 // Build stamp: if this line is missing from the browser Console, the page is
 // still running an older copy of this file and the new checks cannot run.
-console.info('%c[safety.js] Loaded build 2026-12-16 - upload safety v14 (block unchecked pictures)', 'color:#0a7;font-weight:bold');
+console.info('%c[safety.js] Loaded build 2026-12-16 - upload safety v15 (block same-picture copies found by the web check)', 'color:#0a7;font-weight:bold');
 
 const SAFETY_FUNCTION = 'moderate-upload';
 const PLAGIARISM_FUNCTION = 'check-plagiarism';
@@ -1653,6 +1653,7 @@ const REVERSE_IMAGE_MAX_FILES = 2;
 const REVERSE_IMAGE_MAX_SIDE = 1000;
 const REVERSE_IMAGE_MAX_BYTES = 480000;
 const REVERSE_IMAGE_HASH_DISTANCE = 6;
+const REVERSE_IMAGE_SIGNATURE_MATCH = 0.92;
 
 function isReverseSearchableImage(file) {
     return !!file && /^image\/(jpe?g|png|webp)$/i.test(String(file.type || ''));
@@ -1736,6 +1737,27 @@ function visualHashDistance(a, b) {
     return different;
 }
 
+// 32x32 grey pattern with brightness normalised. A resized or re-saved copy
+// keeps the same pattern (high correlation), even when a few hash bits change.
+function imageSignature(image) {
+    const canvas = drawImageOnCanvas(image, 32, 32);
+    const { data } = canvas.getContext('2d').getImageData(0, 0, 32, 32);
+    const gray = [];
+    for (let i = 0; i < 32 * 32; i++) {
+        gray.push(data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114);
+    }
+    const mean = gray.reduce((sum, value) => sum + value, 0) / gray.length;
+    const spread = Math.sqrt(gray.reduce((sum, value) => sum + (value - mean) * (value - mean), 0) / gray.length) || 1;
+    return gray.map(value => (value - mean) / spread);
+}
+
+function signatureCorrelation(a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b) || !a.length || a.length !== b.length) return 0;
+    let sum = 0;
+    for (let i = 0; i < a.length; i++) sum += a[i] * b[i];
+    return sum / a.length;
+}
+
 async function prepareReverseSearchImage(file) {
     const bitmap = await loadSearchImage(file);
     try {
@@ -1758,6 +1780,7 @@ async function prepareReverseSearchImage(file) {
                 return {
                     data: await blobToBase64(blob),
                     hash: visualHash(bitmap),
+                    signature: imageSignature(bitmap),
                     aspect: width / height
                 };
             }
@@ -1791,10 +1814,12 @@ async function isSamePicture(thumbnail, preparedImages) {
         const { width, height } = imageSize(image);
         const aspect = width / height;
         const hash = visualHash(image);
+        const signature = imageSignature(image);
         return preparedImages.some(item =>
             item.aspect > 0 &&
             Math.abs(item.aspect / aspect - 1) <= 0.12 &&
-            visualHashDistance(item.hash, hash) <= REVERSE_IMAGE_HASH_DISTANCE
+            (visualHashDistance(item.hash, hash) <= REVERSE_IMAGE_HASH_DISTANCE ||
+                signatureCorrelation(item.signature, signature) >= REVERSE_IMAGE_SIGNATURE_MATCH)
         );
     } finally {
         if (typeof image.close === 'function') image.close();
