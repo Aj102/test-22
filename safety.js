@@ -14,7 +14,7 @@
 
 // Build stamp: if this line is missing from the browser Console, the page is
 // still running an older copy of this file and the new checks cannot run.
-console.info('%c[safety.js] Loaded build 2026-12-16 - upload safety v11 (description check, Filipino + English curses)', 'color:#0a7;font-weight:bold');
+console.info('%c[safety.js] Loaded build 2026-12-16 - upload safety v12 (description check fix)', 'color:#0a7;font-weight:bold');
 
 const SAFETY_FUNCTION = 'moderate-upload';
 const PLAGIARISM_FUNCTION = 'check-plagiarism';
@@ -1015,14 +1015,18 @@ function looksLikeGibberish(raw) {
     if (/([a-z0-9])\1{4,}/i.test(trimmed)) return true;
     if (/^(?:ha|he|hi|ho|ja|wk|kk){3,}$/i.test(alnum)) return true;
 
-    // Classic keyboard row smash
-    if (SAFETY_KEYBOARD_SMASH_RE.test(alnum)) return true;
+    // Check each word on its own. Joining words together would flag normal
+    // phrases like "concepts through" (6 consonants across the space).
+    const words = trimmed.split(/\s+/).filter(Boolean);
+    const cleanWords = words.map(w => w.replace(/[^a-z0-9]/gi, '')).filter(Boolean);
 
-    // Six or more consonants in a row (e.g. "asdkjhaskjdh") is not a real word.
-    if (/[bcdfghjklmnpqrstvwxz]{6,}/i.test(alnum)) return true;
+    // Classic keyboard row smash
+    if (cleanWords.some(w => SAFETY_KEYBOARD_SMASH_RE.test(w))) return true;
+
+    // Six or more consonants in a row in one word (e.g. "asdkjhaskjdh") is not a real word.
+    if (cleanWords.some(w => /[bcdfghjklmnpqrstvwxz]{6,}/i.test(w))) return true;
 
     // Long word with zero vowels (e.g. "bcdfghjklm") - ignore short acronyms/tags <= 5 chars like "STEM", "HTML", "CSS", "ICT"
-    const words = trimmed.split(/\s+/);
     const hasImpossibleWord = words.some(w => {
         const letters = w.replace(/[^a-z]/gi, '');
         return letters.length >= 7 && !/[aeiouy]/i.test(letters);
