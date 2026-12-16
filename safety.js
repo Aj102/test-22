@@ -14,7 +14,7 @@
 
 // Build stamp: if this line is missing from the browser Console, the page is
 // still running an older copy of this file and the new checks cannot run.
-console.info('%c[safety.js] Loaded build 2026-12-16 - upload safety v13 (block unchecked pictures)', 'color:#0a7;font-weight:bold');
+console.info('%c[safety.js] Loaded build 2026-12-16 - upload safety v14 (block unchecked pictures)', 'color:#0a7;font-weight:bold');
 
 const SAFETY_FUNCTION = 'moderate-upload';
 const PLAGIARISM_FUNCTION = 'check-plagiarism';
@@ -1884,7 +1884,7 @@ async function checkPlagiarism(files, metaText, options = {}) {
             : result.unavailable
                 ? 'the picture checker could not be reached or its free credits are used up'
                 : 'the picture could not be prepared for the web check (JPG, PNG or WebP under 25 MB works best)';
-        console.warn(`[originality] PICTURE NOT CHECKED - ${why}. The upload is not blocked, but this picture was never compared with the internet.`);
+        console.warn(`[originality] PICTURE NOT CHECKED - ${why}. The upload is blocked because this picture was never compared with the internet.`);
         result.pictureRequested = true;
         result.pictureUnchecked = true;
     }
