@@ -13,7 +13,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="auth.js"></script>
-    <script src="safety.js?v=12"></script>
+    <script src="safety.js?v=14"></script>
     <style>
         .btn-qr-card {
             padding: 6px 9px;
@@ -2248,7 +2248,7 @@
             const formattedSize = Math.max(0.01, Number(totalSizeMB.toFixed(2)));
             itemSizeInput.value = formattedSize;
 
-            const biggestFile = files.find(f => f.size > MAX_FILE_MB * 1024 * 1024);
+            const biggestFile = Array.from(files).find(f => f.size > MAX_FILE_MB * 1024 * 1024);
             if (biggestFile) {
                 uploadErrorMsg.textContent = `"${biggestFile.name}" is ${(biggestFile.size / (1024 * 1024)).toFixed(1)} MB. One file can be up to ${MAX_FILE_MB} MB. Put big videos on YouTube or Drive and paste the link instead.`;
                 uploadErrorMsg.style.display = 'block';
