@@ -3339,7 +3339,11 @@ html[data-mode="dark"] body :not(
     .project-rating-star,
     .project-rating-star *,
     .teacher-project-kind,
-    .teacher-project-kind *
+    .teacher-project-kind *,
+    #indexAboutOverlay,
+    #indexAboutOverlay *,
+    .name-check-hint,
+    .name-check-hint *
 ) {
     color: #ffffff !important;
 }

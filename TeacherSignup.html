@@ -316,6 +316,12 @@
         }
     });
 
+    attachLiveNameChecker([
+        { key: "fname", input: "tfname", label: "first name", options: { maxWords: 3 } },
+        { key: "mname", input: "tmname", label: "middle name", options: { optional: true, maxWords: 2 } },
+        { key: "lname", input: "tlname", label: "last name", options: { maxWords: 3, allowSuffix: true } }
+    ]);
+
     document.getElementById("mainbtn").addEventListener("click", async () => {
         const fname = document.getElementById("tfname").value.trim();
         const mname = document.getElementById("tmname").value.trim();

@@ -2163,6 +2163,12 @@
     }
     function closeEditProfileModal() { document.getElementById('editProfileModal').classList.remove('open'); }
 
+    attachLiveNameChecker([
+        { key: 'fname', input: 'editFname', label: 'first name', options: { maxWords: 3 } },
+        { key: 'mname', input: 'editMname', label: 'middle name', options: { optional: true, maxWords: 2 } },
+        { key: 'lname', input: 'editLname', label: 'last name', options: { maxWords: 3, allowSuffix: true } }
+    ], { excludeId: () => (me && me.id) || null });
+
     /* profiles.mname is added by middle_name.sql. Until that script runs,
        the middle name is also written to auth metadata (which sign-up fills),
        so it still saves and shows up; the profiles write retries without it. */
@@ -2177,25 +2183,69 @@
         const newMname = document.getElementById('editMname').value.trim();
         const newLname = document.getElementById('editLname').value.trim();
 
+        const nameProfile = { fname: newFname, mname: newMname, lname: newLname };
+        try {
+            assertProperProfileName(nameProfile);
+        } catch (nameError) {
+            await showSafetyWarning([nameError.message], {
+                mode: 'text',
+                title: 'Invalid Name',
+                subtitle: 'Please enter your real name on your profile:'
+            });
+            return;
+        }
+
+        const nameChecks = [
+            await checkTextSafety(nameProfile.fname, { context: 'name' }),
+            await checkTextSafety(nameProfile.lname, { context: 'name' })
+        ];
+        if (nameProfile.mname) {
+            nameChecks.push(await checkTextSafety(nameProfile.mname, { context: 'name', allowShort: true }));
+        }
+        const blockedName = nameChecks.find(verdict => verdict.flagged);
+        if (blockedName) {
+            await showSafetyWarning(blockedName.reasons, {
+                mode: 'text',
+                title: 'Name blocked by Safety Check',
+                subtitle: 'Your name contains words that are not allowed on the CFSI portfolio:'
+            });
+            return;
+        }
+
+        try {
+            await assertNameIsFree(nameProfile, { excludeId: me && me.id });
+        } catch (nameTaken) {
+            await showSafetyWarning([nameTaken.message], {
+                mode: 'text',
+                title: 'Name Already Used',
+                subtitle: 'Please check your name before saving:'
+            });
+            return;
+        }
+
+        const cleanFname = nameProfile.fname;
+        const cleanMname = nameProfile.mname;
+        const cleanLname = nameProfile.lname;
+
         try {
             try {
-                await saveProfileRow({ fname: newFname, mname: newMname || null, lname: newLname });
+                await saveProfileRow({ fname: cleanFname, mname: cleanMname || null, lname: cleanLname });
             } catch (err) {
                 if (!isMissingMiddleNameColumn(err)) throw err;
-                await saveProfileRow({ fname: newFname, lname: newLname });
+                await saveProfileRow({ fname: cleanFname, lname: cleanLname });
             }
 
             const warnings = [];
-            const { error: metadataError } = await sb.auth.updateUser({ data: { mname: newMname } });
+            const { error: metadataError } = await sb.auth.updateUser({ data: { mname: cleanMname } });
             if (metadataError) warnings.push('Account metadata could not be updated.');
 
-            const author = `${newFname} ${newMname} ${newLname}`.replace(/\s+/g, ' ').trim();
+            const author = `${cleanFname} ${cleanMname} ${cleanLname}`.replace(/\s+/g, ' ').trim();
             const { error: projectError } = await sb.from('projects').update({ author }).eq('user_id', me.id);
             if (projectError) warnings.push('Existing project author names could not be updated.');
 
-            profile.fname = newFname;
-            profile.mname = newMname;
-            profile.lname = newLname;
+            profile.fname = cleanFname;
+            profile.mname = cleanMname;
+            profile.lname = cleanLname;
             document.getElementById('welcomeGreeting').innerText = `Welcome to your Dashboard, ${fullName()}!`;
             closeEditProfileModal();
             updateCompletionPercentage();

@@ -289,6 +289,12 @@
         if (birthDateInput.value.trim()) validateBirthDate();
     });
 
+    attachLiveNameChecker([
+        { key: "fname", input: "pfname", label: "first name", options: { maxWords: 3 } },
+        { key: "mname", input: "pmname", label: "middle name", options: { optional: true, maxWords: 2 } },
+        { key: "lname", input: "plname", label: "last name", options: { maxWords: 3, allowSuffix: true } }
+    ]);
+
     document.getElementById("mainbtn").addEventListener("click", async () => {
         const fname = document.getElementById("pfname").value.trim();
         const mname = document.getElementById("pmname").value.trim();

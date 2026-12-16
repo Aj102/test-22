@@ -267,6 +267,12 @@
     updateStudentEmailHint();
     loadStudentRegistrationStatus();
 
+    attachLiveNameChecker([
+        { key: "fname", input: "fname", label: "first name", options: { maxWords: 3 } },
+        { key: "mname", input: "mname", label: "middle name", options: { optional: true, maxWords: 2 } },
+        { key: "lname", input: "lname", label: "last name", options: { maxWords: 3, allowSuffix: true } }
+    ]);
+
     fields.forEach(field => {
         const saveField = () => {
             if (field.type === "radio") {

@@ -407,12 +407,165 @@ function assertProperProfileName(profile) {
     return profile;
 }
 
-async function assertNameIsFree(profile) {
+/* ---------- live name checker (sign-up and edit profile) ---------- */
+function ensureNameCheckStyles() {
+    if (document.getElementById('name-check-style')) return;
+    const style = document.createElement('style');
+    style.id = 'name-check-style';
+    style.textContent = `
+        .name-check-hint {
+            display: block;
+            margin: 6px 0 10px;
+            font-size: 12px;
+            line-height: 1.4;
+            font-weight: 500;
+            text-align: left;
+        }
+        .name-check-hint[hidden] { display: none; }
+        .name-check-hint.is-bad { color: #b91c1c; }
+        .name-check-hint.is-ok { color: #15803d; }
+        html[data-mode="dark"] .name-check-hint.is-bad { color: #fca5a5; }
+        html[data-mode="dark"] .name-check-hint.is-ok { color: #86efac; }
+    `;
+    document.head.appendChild(style);
+}
+
+/* Shows a safety-style note under each name input while the user types.
+   fields: [{ key, input, label, options }] where input is an id or element.
+   options.excludeId: own user id so a profile edit does not flag its own name. */
+function attachLiveNameChecker(fields, options = {}) {
+    if (!Array.isArray(fields) || !fields.length) return;
+    ensureNameCheckStyles();
+
+    const entries = fields.map(field => {
+        const input = field.input && field.input.nodeType === 1
+            ? field.input
+            : document.getElementById(field.input);
+        if (!input) return null;
+        let hint = input.nextElementSibling;
+        if (!hint || !hint.classList.contains('name-check-hint')) {
+            hint = document.createElement('div');
+            hint.className = 'name-check-hint';
+            hint.setAttribute('role', 'status');
+            hint.setAttribute('aria-live', 'polite');
+            hint.hidden = true;
+            input.insertAdjacentElement('afterend', hint);
+        }
+        return {
+            key: field.key || input.id,
+            input,
+            hint,
+            label: field.label || 'name',
+            partOptions: field.options || {},
+            optional: !!(field.options && field.options.optional),
+            touched: false
+        };
+    }).filter(Boolean);
+    if (!entries.length) return;
+
+    const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
+
+    function partMessage(entry, value) {
+        if (!value) return entry.optional ? '' : `Enter your ${entry.label}.`;
+        try {
+            assertProperNamePart(value, entry.label, entry.partOptions);
+        } catch (error) {
+            return error.message || `Enter your real ${entry.label}.`;
+        }
+        if (typeof inspectTextSafety === 'function') {
+            try {
+                const local = inspectTextSafety(value, {
+                    context: 'name',
+                    allowShort: entry.label === 'middle name'
+                });
+                if (local && local.flagged && Array.isArray(local.reasons) && local.reasons.length) {
+                    return local.reasons[0];
+                }
+            } catch (error) { /* the safety check is optional here */ }
+        }
+        return '';
+    }
+
+    function hideHint(entry) {
+        entry.hint.hidden = true;
+        entry.hint.textContent = '';
+        entry.hint.className = 'name-check-hint';
+        entry.input.removeAttribute('aria-invalid');
+    }
+
+    function showHint(entry, message, ok) {
+        if (!message) { hideHint(entry); return; }
+        entry.hint.hidden = false;
+        entry.hint.textContent = message;
+        entry.hint.className = `name-check-hint ${ok ? 'is-ok' : 'is-bad'}`;
+        if (ok) entry.input.removeAttribute('aria-invalid');
+        else entry.input.setAttribute('aria-invalid', 'true');
+    }
+
+    let runToken = 0;
+    async function runCheck(includeUnique) {
+        const token = ++runToken;
+        const profile = {};
+        let allValid = true;
+        let firstBadEntry = null;
+
+        for (const entry of entries) {
+            const value = clean(entry.input.value);
+            profile[entry.key] = value;
+            const message = partMessage(entry, value);
+            if (message) {
+                allValid = false;
+                if (!firstBadEntry) firstBadEntry = entry;
+                if (value || entry.touched) showHint(entry, message, false);
+                else hideHint(entry);
+            } else if (!value) {
+                hideHint(entry);
+                if (entry.touched) allValid = false;
+            } else {
+                showHint(entry, 'Looks like a proper name.', true);
+            }
+        }
+
+        if (!includeUnique || !allValid) return;
+        try {
+            const excludeId = typeof options.excludeId === 'function'
+                ? options.excludeId()
+                : options.excludeId;
+            await assertNameIsFree(profile, { excludeId: excludeId || null });
+        } catch (error) {
+            if (token !== runToken) return;
+            const target = entries.find(e => e.key === 'lname') || entries[entries.length - 1];
+            if (target) showHint(target, error.message, false);
+        }
+    }
+
+    entries.forEach(entry => {
+        let timer = null;
+        entry.input.addEventListener('input', () => {
+            if (entry.touched) {
+                clearTimeout(timer);
+                timer = setTimeout(() => { void runCheck(false); }, 250);
+            } else if (entry.input.value.trim()) {
+                clearTimeout(timer);
+                timer = setTimeout(() => { void runCheck(false); }, 400);
+            } else {
+                hideHint(entry);
+            }
+        });
+        entry.input.addEventListener('blur', () => {
+            entry.touched = true;
+            void runCheck(true);
+        });
+    });
+}
+
+async function assertNameIsFree(profile, options = {}) {
     try {
         const { data, error } = await sb.rpc('is_profile_name_taken', {
             p_fname: profile.fname || null,
             p_mname: profile.mname || null,
-            p_lname: profile.lname || null
+            p_lname: profile.lname || null,
+            p_exclude: options.excludeId || null
         });
         if (error) return;
         if (data === true) {
